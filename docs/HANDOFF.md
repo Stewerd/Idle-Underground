@@ -1,0 +1,2 @@
+# Integration
+Claude can build HQ, 5 m shaft, miner, cart and lift against ASSET_REQUIREMENTS.md. Deliver on a separate art branch and record file names, clips and import exceptions for review. No assets present at foundation. Do not merge gameplay to main before QA.

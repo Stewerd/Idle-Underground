@@ -1,0 +1,2 @@
+# Shallow Mines
+Side-on cutaway with angled roofs, warm copper work lights, cool slate strata, ochre beams and mint machinery. Keep a strong silhouette at phone size. Reserve amber for actions and gold for earnings. Avoid baked text or UI on meshes. Show depth through compressed seams, rails and broken rock faces. Check value separation in grayscale.

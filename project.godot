@@ -1,0 +1,14 @@
+config_version=5
+[application]
+config/name="Idle Underground"
+config/features=PackedStringArray("4.8", "Mobile")
+[display]
+window/size/viewport_width=400
+window/size/viewport_height=820
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true

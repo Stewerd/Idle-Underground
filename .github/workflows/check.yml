@@ -1,0 +1,21 @@
+name: Mine checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/editor.zip
+          unzip /tmp/editor.zip -d /tmp
+          editor=/tmp/Godot_v4.8-stable_linux.x86_64
+          "$editor" --version
+          "$editor" --headless --import
+          if test -f tests/run.gd; then
+            "$editor" --headless --script tests/run.gd 2>&1 | tee /tmp/check.log
+            grep -q 'PASS mine suite' /tmp/check.log
+            ! grep -E 'ERROR:|SCRIPT ERROR' /tmp/check.log
+          fi

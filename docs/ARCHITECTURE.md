@@ -1,0 +1,2 @@
+# Runtime
+Keep fixed-step simulation separate from rendering. Commands validate before changing state. Views consume signals. Only persistent model fields enter versioned saves. Use the same production steps for elapsed time and active play. Never deserialize objects from saves.

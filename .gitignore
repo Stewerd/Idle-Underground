@@ -1,0 +1,11 @@
+.godot/
+build/
+exports/
+*.keystore
+*.jks
+*.p12
+*.pem
+*.mobileprovision
+.env*
+*.blend1
+export_credentials.cfg
