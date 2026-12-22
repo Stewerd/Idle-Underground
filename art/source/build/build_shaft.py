@@ -158,4 +158,8 @@ for at, s, r in (((3.36, .62, .36), .30, 20), ((3.16, .82, .20), .20, 60), ((3.7
     D.rock((s * 1.25, s, s * .7), at, "ore_hi", r=(20, r, r), mat="Ore", strip="ore", blocky=True)
 Marker("Ore", (2.85, .75, .15), D)
 
-finalize("shaft")
+# One script, two files: the deposit swaps per depth, the tunnel stays.
+if "deposit" in sys.argv:
+    Node.all[:] = [D]; Marker.all[:] = [m for m in Marker.all if m.parent is D]; finalize("deposit0")
+else:
+    Node.all[:] = [S]; Marker.all[:] = [m for m in Marker.all if m.parent is not D]; finalize("shaft")

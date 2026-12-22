@@ -24,12 +24,12 @@ def ridge(z, half, base, peaks, rock, haze, snow=None, nu=40):
     B.grid(f, nu, 7, tint, label="ridge", mat="Timber", strip="plain", tile=900)   # near-constant texel: distance hides surface detail
 
 
-ridge(-15, 16, 3.0, [(-6.4, 8.6, 5.5), (-1.2, 6.6, 4.2), (3.4, 9.8, 6.0), (9.5, 7.4, 5)], "slate", .52, 4.9, 46)
-ridge(-11, 12, 2.2, [(-8, 5.4, 4), (-3.3, 5.9, 3.6), (1.2, 4.3, 3), (6.8, 6.3, 4.4)], "slate_mid", .30, None, 42)
-ridge(-7.5, 10, 1.7, [(-6, 3.6, 4), (0, 2.6, 5), (6, 3.4, 4.5)], "leaf", .20, None, 36)
+ridge(-15, 16, 3.0, [(-6.4, 5.9, 5.0), (-1.2, 5.0, 3.6), (3.0, 7.0, 5.0), (9.5, 5.2, 5)], "slate", .52, 4.3, 46)
+ridge(-11, 12, 2.2, [(-8, 3.9, 4), (-3.6, 4.3, 3.2), (.9, 3.4, 3), (6.6, 4.5, 4)], "slate_mid", .30, None, 42)
+ridge(-7.5, 10, 1.7, [(-6, 2.6, 4), (0, 2.0, 5), (6, 2.5, 4.5)], "leaf", .20, None, 36)
 for i in range(26):
     x = -7.5 + i * .6 + rnd.uniform(-.2, .2); hh = rnd.uniform(1.2, 2.0)
-    base = max(1.7, 3.6 * max(0, 1 - abs(x + 6) / 4), 2.6 * max(0, 1 - abs(x) / 5), 3.4 * max(0, 1 - abs(x - 6) / 4.5)) - .55
+    base = max(1.7, 2.6 * max(0, 1 - abs(x + 6) / 4), 2.0 * max(0, 1 - abs(x) / 5), 2.5 * max(0, 1 - abs(x - 6) / 4.5)) - .55
     for q, y in ((.24, 0), (.17, .30)):
         t = mix(PAL["leaf_dark"], HAZE, .16 + rnd.uniform(0, .10)); B.lathe([(hh * q, 0), (0, hh * .62)], (x, base + hh * y, -7.0), 5, "Timber", "plain", t, r=(0, rnd.uniform(0, 70), 0), smooth=False, caps=False)
 finalize("backdrop", ao=False)
