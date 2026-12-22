@@ -19,3 +19,5 @@ jobs:
             grep -q 'PASS mine suite' /tmp/check.log
             ! grep -E 'ERROR:|SCRIPT ERROR' /tmp/check.log
           fi
+            "$editor" --headless --script tests/career.gd | grep 'PASS career suite'
+            "$editor" --headless --script tests/ui.gd | grep 'PASS UI loop'
