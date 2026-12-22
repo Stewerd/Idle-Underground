@@ -1,2 +1,3 @@
 # Progress
 Initial repository contained README only. Gameplay branch established. Asset contract v1 proposed. No runtime checks yet.
+Godot 4.8 Windows headless simulation passed. Covered first sale, hire, automated sale, pick upgrade, reload, negative clock, 8 h cap and damaged generation. Sandbox certificate store warning at startup. View integration pending.
