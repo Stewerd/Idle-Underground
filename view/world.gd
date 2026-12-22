@@ -20,6 +20,21 @@ var impact := 0.0
 var travel := 0.0
 var working := false
 var target := -1
+var deposits: Array[Node3D] = []
+var active_zone := 0
+var ore_light := OmniLight3D.new()
+
+# Back wall, secondary stone, rich seam, face highlight, work-light tint.
+const PALETTES := [
+	["242f42","475467","879bb6","bcd8dc","ffb34e"],
+	["343346","625767","15182a","545a79","ff9164"],
+	["183938","327372","ce6836","ffae73","ff985d"],
+	["372933","753e38","a3523c","c8aaa1","ffc798"],
+	["202c50","354970","9daed1","eefbff","7ac8ff"],
+	["412e29","78482f","ef9128","ffe370","ffbc38"],
+	["183331","4b6e62","c99858","71ffcc","51ffbb"],
+	["21193e","4b3372","8951fa","5ffcff","955bff"]
+]
 
 # Static parts sharing a pivot are instanced in one draw per primitive.
 func part(parent: Node3D, x: float, y: float, z: float, w: float, h: float, d: float, color: String, tilt := 0.0, shape := 0) -> void:
@@ -94,12 +109,13 @@ func landscape() -> void:
 	for i in range(-13,14):
 		for j in 4:
 			var x := i*0.94
-			if x > -5 and x < 4 and j in [1,2]:
+			if (x > -5 and x < 4 and j in [1,2]) or (x > -5 and x < -3 and j == 0):
 				continue
 			var c: String = ["634740","374458","2b364b","222b40"][j]
 			part(self,x,-0.88-j*1.55,0,1.17,1.55,2.7+0.32*sin(i*13+j),c,0.14*sin(i+j))
 	part(self,0,-13,0,40,14,3,"1b2638")
-	part(self,0,-0.12,0,36,0.23,3.2,"7da65b")
+	part(self,7.5,-0.12,0,21,0.23,3.2,"7da65b")
+	part(self,-11.5,-0.12,0,13,0.23,3.2,"7da65b")
 	part(self,0,FLOOR_Y-0.11,0,11,0.22,3,"475467")
 
 func headquarters() -> void:
@@ -127,7 +143,18 @@ func headquarters() -> void:
 
 func tunnel() -> void:
 	var y := FLOOR_Y
-	part(self,0,y+1.52,-1.1,10,3.4,1,"242f42")
+	for zone in PALETTES.size():
+		var deposit := Node3D.new()
+		deposit.name = "Deposit%d" % zone
+		deposit.position.y = FLOOR_Y
+		add_child(deposit)
+		deposits.append(deposit)
+		geology(deposit,zone)
+		deposit.visible = zone == 0
+	ore_light.position = Vector3(3.1,y+1.55,1.75)
+	ore_light.omni_range = 2.4
+	ore_light.light_color = Color(PALETTES[0][4])
+	add_child(ore_light)
 	for x in [-2.7,0.55,3.65]:
 		part(self,x,y+1.5,-0.38,0.24,3.1,0.36,TIMBER)
 		for side in [-1,1]:
@@ -142,10 +169,73 @@ func tunnel() -> void:
 		add_child(light)
 	part(self,0.6,y+3,-0.35,8.1,0.29,0.52,TIMBER)
 	part(self,0,y+0.08,1.13,5.7,0.12,0.12,"9eb9c7")
-	for i in 14:
-		part(self,3.38+sin(i*2.5)*0.58,y+0.16+i*0.113,0.36+0.3*cos(i),0.61,0.64,0.62,"879bb6" if i%3 else "bcd8dc",i*2.8)
 	for i in 7:
 		part(sparks,cos(i*0.45),sin(i*0.45),0,0.1,0.18,0.1,GOLD,i*0.45)
+
+func geology(p: Node3D, zone: int) -> void:
+	var palette: Array = PALETTES[zone]
+	var host: String = palette[1]
+	var ore: String = palette[2]
+	var shine: String = palette[3]
+	part(p,0,1.52,-1.1,10,3.4,1,palette[0])
+	# Mineral-bearing strata behind the track and on the exposed cut edge.
+	for i in 15:
+		var x := -2.85+i*0.49
+		var ridge := sin(i*0.69+zone)
+		part(p,x,1.44+ridge*0.34,-0.54,0.61,0.34,0.13,host,0.46*cos(i*0.69+zone))
+		part(p,x,-0.63+ridge*0.13,1.67,0.56,0.12,0.08,ore,0.21*cos(i*0.69+zone))
+		if i%3 == 0:
+			part(p,x,1.44+ridge*0.34,-0.45,0.25,0.12,0.05,ore,0.58)
+	match zone:
+		0,1,2,3:
+			# Granite rubble, compressed coal, patinated pillars and iron slabs.
+			var w: float = [0.59,0.85,0.32,0.93][zone]
+			var h: float = [0.55,0.34,0.84,0.29][zone]
+			for i in 16:
+				var angle := sin(i*1.3) * (0.1 if zone == 1 else 0.63)
+				var color := shine if i%4 == 0 else ore
+				if zone == 2 and i%5 == 0:
+					color = host
+				part(p,3.47+sin(i*2.5)*0.58,h*0.5+i*0.095,0.4+0.29*cos(i),w,h,0.62,color,angle)
+			if zone == 1:
+				for i in 5:
+					part(p,-1.1,2.75-0.25*i,-0.1,1.53,0.11,0.15,host,-0.08)
+			if zone == 2:
+				for i in 3:
+					part(p,-1.26+i*0.31,2.24,-0.15,0.14,1.39,0.15,ore)
+					part(p,-1.26+i*0.31,1.87,-0.15,0.21,0.15,0.23,host)
+			if zone == 3:
+				for direction in [-1,1]:
+					part(p,-1.16,1.68,-0.23,0.18,2.89,0.15,ore,direction*0.91)
+		4,5,7:
+			for i in 7:
+				var height := 0.82+1.24*absf(cos(i*1.24))
+				var x := 2.91+i*0.17
+				var angle := (3-i)*0.135
+				if zone == 5:
+					for j in 4:
+						part(p,x,0.22+j*0.35+0.18*sin(i),0.23+0.36*cos(i+j),0.43,0.39,0.44,shine if j == 3 else ore,angle+j)
+				else:
+					part(p,x,height*0.45,0.25+i*0.068,0.43,height,0.42,ore,angle)
+					part(p,x-sin(angle)*height*0.52,height*0.45+cos(angle)*height*0.52,0.25+i*0.068,0.46,0.54,0.46,shine,angle,1)
+				if zone != 7:
+					part(p,-2.1+i*0.36,2.84,-0.22,0.41,height*0.68,0.41,ore,PI,1)
+			if zone == 7:
+				# Closed seal, never a traversable doorway.
+				for i in 8:
+					var a := i*PI/4
+					part(p,-1.07+0.87*cos(a),1.75+0.87*sin(a),-0.22,0.22,0.68,0.21,ore,a)
+					part(p,-1.07+0.87*cos(a),1.75+0.87*sin(a),-0.09,0.11,0.25,0.09,shine,a)
+				part(p,-1.07,1.75,-0.15,0.66,0.66,0.24,shine,PI/4)
+		6:
+			for x in [-2.09,-0.43,3.36]:
+				part(p,x,1.05,0,0.68,2.1,0.8,host)
+				for j in 3:
+					part(p,x,0.62+j*0.52,0.45,0.32,0.32,0.11,ore,PI/4)
+					part(p,x,0.62+j*0.52,0.54,0.17,0.17,0.08,shine,PI/4)
+				for y in [0.15,2.1]:
+					part(p,x,y,0,1.07,0.28,1,ore)
+			part(p,-1.26,2.38,0,2.65,0.32,0.65,host)
 
 func machinery() -> void:
 	for side in [-1,1]:
@@ -173,6 +263,13 @@ func machinery() -> void:
 	crew.hide()
 
 func sync(m) -> void:
+	var selected := clampi(m.zone,0,mini(m.deepest,PALETTES.size()-1))
+	if selected != active_zone:
+		deposits[active_zone].hide()
+		active_zone = selected
+		deposits[active_zone].show()
+		ore_light.light_color = Color(PALETTES[selected][4])
+		impact = 0
 	crew.visible = m.levels[0] > 0
 	working = crew.visible or m.stock[0]+m.stock[1]+m.stock[2] > 0
 
@@ -191,6 +288,7 @@ func _process(delta: float) -> void:
 	camera.size = lerpf(camera.size,width,weight)
 	camera.position.y = lerpf(camera.position.y,center+camera.basis.z.y*23,weight)
 	clock += delta
+	ore_light.light_energy = (1.75+0.53*sin(clock*2.4) if active_zone == 7 else 0.7)+impact
 	if working:
 		travel += delta
 	rotor.rotation.z = travel*2

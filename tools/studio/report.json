@@ -1,0 +1,26 @@
+{
+  "deadline": 1797982080000,
+  "stage": 5,
+  "task": "Layer 1 gameplay checkpoint passed. Next up: art integration and device QA.",
+  "test": "Windows Vulkan • temporary art • test balances",
+  "commit": "31b99bb",
+  "agents": [
+    "Integrated all eight shafts and automated checks",
+    "Eight deposit designs delivered",
+    "Wallet and career suites passed",
+    "Six sound cues and haptics • device check pending"
+  ],
+  "done": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "events": [
+    "All eight shaft views captured in Vulkan",
+    "Shaft menu fixed • automated UI tour passed",
+    "Simulation stopped at the 100 m seal",
+    "5 m loop, career and wallet tests passed"
+  ],
+  "finished": true
+}

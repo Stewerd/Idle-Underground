@@ -1,5 +1,5 @@
-# Priority order
-1. Gate expansion on a passing 5 m loop and save reload.
-2. Multi-shaft transport, excavation through the seal and depth navigation.
-3. Worker progression, research, collection, achievements and daily rewards.
-4. Art integration, audio, localization, device profiles and export QA.
+# Next work
+1. Integrate and review Claude's art, lighting, animation and effects. Replace temporary repeated cutaway with distinct environments.
+2. Test real phone touch, screen cutouts, haptics, audio, resume and thermal behavior. Configure Android vibration permission, export presets and external signing.
+3. Profile worst case offline resume and draw calls. Tune late shaft costs, tutorial, worker identities, discovery rarity and localization. Review iconography and accessibility.
+4. Require Layer 1 signoff. Layer 2 remains closed.

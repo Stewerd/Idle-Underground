@@ -14,6 +14,7 @@ var body := VBoxContainer.new()
 var balance := Label.new()
 var guide := Label.new()
 var stats := Label.new()
+var depth_button: Button
 var tab := 0
 var actions: Array[Button] = []
 var nav: Array[Button] = []
@@ -103,7 +104,7 @@ func _ready() -> void:
 	var locations := row(column)
 	btn(locations,"Surface",world.focus.bind(0))
 	btn(locations,"Overview",world.focus.bind(-1))
-	btn(locations,"5 m  /  Tunnel",world.focus.bind(1))
+	depth_button = btn(locations,"Shafts",show_tab.bind(6))
 	label(column,stats,"",14,"f5ede1")
 	label(column,guide,"",14,"89dbca")
 	var scroll := ScrollContainer.new()
@@ -129,18 +130,41 @@ func _ready() -> void:
 func gesture(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			world.focus(1)
+			step(1)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			world.focus(0)
+			step(-1)
 		elif e.pressed:
 			start_y = e.position.y
 		elif absf(e.position.y-start_y)>24:
-			world.focus(int(e.position.y<start_y))
+			step(1 if e.position.y<start_y else -1)
 		elif tab == 0:
 			strike()
 
+func step(direction: int) -> void:
+	if world.target == 0 and direction > 0:
+		world.focus(1)
+	elif m.zone == 0 and direction < 0:
+		world.focus(0)
+	else:
+		m.travel(clampi(m.zone+direction,0,m.deepest))
+		world.focus(1)
+
+func select_zone(index: int) -> void:
+	if m.travel(index):
+		world.focus(1)
+		show_tab(0)
+		flash(tr(m.CFG.locations[index]),"tap")
+
+func unlock() -> void:
+	if m.excavate():
+		select_zone(m.zone)
+		flash(tr(m.CFG.locations[m.zone]),"discovery")
+	else:
+		flash(tr("Meet the refining goal and permit cost"),"denied")
+
 func show_tab(i: int) -> void:
 	tab = i
+	body.get_parent().scroll_vertical = 0
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
@@ -168,6 +192,11 @@ func show_tab(i: int) -> void:
 			for key in ["sound","haptic"]:
 				actions.append(btn(body,"",toggle.bind(key)))
 			btn(body,"Back to mine",show_tab.bind(0))
+		6:
+			actions.append(btn(body,"",unlock,true))
+			actions[0].add_theme_font_size_override("font_size",14)
+			for j in range(m.deepest,-1,-1):
+				btn(body,"%d m   /   %s" % [m.CFG.depths[j],tr(m.CFG.locations[j])],select_zone.bind(j))
 	body.modulate.a = 0.3
 	create_tween().tween_property(body,"modulate:a",1.0,0.16)
 	refresh()
@@ -175,27 +204,34 @@ func show_tab(i: int) -> void:
 func offer(i: int) -> String:
 	if m.levels[i] >= m.CFG.max_level:
 		return tr("%s   /   Max") % tr(GEAR[i])
+	if i == 0 and not m.levels[0]:
+		return tr("Hire first miner    /    %d coins") % m.cost(i)
 	var value := m.rate(i)
 	return tr("%s   %d → %d     /     %d coins") % [tr(GEAR[i]),value,value+m.CFG.rates[i],m.cost(i)]
 
 func refresh() -> void:
 	world.sync(m)
-	stats.text = tr("Stone  %d    /    Lift queue  %d    /    Mill  %d    /    Ready  %d") % Array(m.stock)
+	depth_button.text = tr("%d m  /  Shafts") % m.CFG.depths[m.zone]
+	stats.text = tr("Bin  %d    /    Lift queue  %d    /    Mill  %d    /    Ready  %d") % Array(m.stock)
 	if notice <= 0:
-		guide.text = tr("Mine stone with your rusty pickaxe")
+		guide.text = tr("Tap to mine. Open Shafts for the next depth.")
 		if m.levels[0]:
 			guide.text = m.career.worker_text()
+			if tab == 0 and m.deepest < 7 and m.refined[m.deepest] >= m.CFG.quota[m.deepest]:
+				guide.text = tr("Shafts   /   Open %d m for %d coins") % [m.CFG.depths[m.deepest+1],m.CFG.permits[m.deepest+1]]
+			if m.deepest == 7 and m.refined[7] == m.CFG.quota[7]:
+				guide.text = tr("Beneath the seal, a second pulse answers.")
 		elif m.coins >= m.cost(0):
 			guide.text = tr("Hire your first miner to automate sales")
-		elif m.stock[3]:
-			guide.text = tr("Sell refined stone to earn coins")
+		elif m.ready_value():
+			guide.text = tr("Sell refined stock to earn coins")
 		elif m.stock[0]+m.stock[1]+m.stock[2]:
 			guide.text = tr("Cart → Lift → Refinery   /   Keep mining")
 	match tab:
 		0:
-			actions[0].text = tr("Mine stone    +%d") % m.rate(1)
-			actions[1].text = tr("Sell   /   +%d coins") % (m.stock[3]*m.CFG.sale) if not m.levels[0] else tr("Automatic sales   /   %d coins per stone") % m.CFG.sale
-			actions[1].disabled = m.stock[3] == 0
+			actions[0].text = tr("Mine %s    +%d") % [tr(m.CFG.minerals[m.zone]),m.rate(1)]
+			actions[1].text = tr("Sell   /   +%d coins") % (m.ready_value()) if not m.levels[0] else tr("Auto sale   /   %d coins per unit") % m.CFG.values[m.zone]
+			actions[1].disabled = m.ready_value() == 0
 			actions[2].text = offer(0)
 			actions[3].text = offer(1)
 		1:
@@ -215,6 +251,15 @@ func refresh() -> void:
 		5:
 			actions[0].text = tr("Sound on") if m.sound else tr("Sound off")
 			actions[1].text = tr("Haptics on") if m.haptic else tr("Haptics off")
+
+		6:
+			var d := m.deepest
+			var goal := "%s %d/%d" % [tr(m.CFG.minerals[d]),m.refined[d],m.CFG.quota[d]]
+			if d < 7:
+				actions[0].text = tr("Dig %d m  /  %d coins  /  %s") % [m.CFG.depths[d+1],m.CFG.permits[d+1],goal]
+			else:
+				actions[0].text = goal if m.refined[d] < m.CFG.quota[d] else tr("The seal hums. Something answered.")
+				actions[0].disabled = true
 
 func flash(message: String, event: String) -> void:
 	notice = 2.0
@@ -244,12 +289,12 @@ func purchase(i: int) -> void:
 
 func study(i: int) -> void:
 	var price := m.career.research(i,m.coins)
-	m.coins -= price
+	m.wallet.spend(price)
 	flash(tr("Research complete") if price else tr("Check cost and prerequisites"),"buy" if price else "denied")
 
 func daily() -> void:
 	var gift := m.career.claim(now())
-	m.coins += gift
+	m.wallet.add(gift)
 	flash(tr("Daily pay   +%d") % gift,"discovery" if gift else "denied")
 
 func toggle(key: String) -> void:
@@ -273,7 +318,7 @@ func _process(delta: float) -> void:
 		if age % 15 == 0:
 			persist()
 	amount = lerpf(amount,m.coins,1.0-exp(-12*delta))
-	balance.text = str(roundi(amount)) + tr(" coins")
+	balance.text = (m.wallet.display() if m.coins >= 10000 else str(roundi(amount))) + tr(" coins")
 
 func _notification(what: int) -> void:
 	if not ready_to_save or not session:

@@ -9,3 +9,7 @@ exports/
 .env*
 *.blend1
 export_credentials.cfg
+
+tools/studio/status.json
+tools/studio/*.png
+tools/studio/*.log

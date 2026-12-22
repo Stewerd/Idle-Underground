@@ -41,6 +41,27 @@ func start() -> void:
 	var loaded := Main.Mine.new()
 	check(Save.new(slot).recover(loaded) and screen.m.snapshot() == loaded.snapshot(),"career persistence")
 	screen.session = false
+	if "--tour" in OS.get_cmdline_user_args():
+		for j in 8:
+			screen.show_tab(6)
+			if j > 0:
+				screen.m.advance(6000)
+				screen.actions[0].pressed.emit()
+			else:
+				screen.select_zone(0)
+			check(screen.m.zone == j and screen.world.active_zone == j,"shaft selection")
+			screen.m.advance(120)
+			screen._process(0.5)
+			if "--gallery" in OS.get_cmdline_user_args():
+				await create_timer(0.85).timeout
+				await RenderingServer.frame_post_draw
+				var shot := root.get_texture().get_image()
+				check(shot.save_png(ProjectSettings.globalize_path("res://tools/studio/shaft%d.png" % j)) == OK,"shaft capture")
+		screen.show_tab(6)
+		check(screen.actions[0].disabled,"no layer two")
+		screen.select_zone(0)
+		screen.step(1)
+		check(screen.m.zone == 1,"scroll to coal")
 	for i in 2:
 		DirAccess.remove_absolute(screen.store.path+str(i))
 	if "--capture" in OS.get_cmdline_user_args():
@@ -48,7 +69,7 @@ func start() -> void:
 		await create_timer(2.8).timeout
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
-		check(image.save_png(ProjectSettings.globalize_path("res://../preview.png")) == OK,"capture")
+		check(image.save_png(ProjectSettings.globalize_path("res://tools/studio/preview.png")) == OK,"capture")
 	screen.queue_free()
 	await process_frame
 	if not failed:

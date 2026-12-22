@@ -3,3 +3,11 @@ Portrait 3D idle mine for Android and iOS. Open project.godot in Godot 4.8 stabl
 
 Run Godot with --headless --path . --import before running --headless --path . --script tests/run.gd. Tests must use isolated storage.
 See docs/HANDOFF.md and docs/PROGRESS.md before integration.
+
+## Playing
+Tap Mine stone, wait for the mill, sell and hire. Use Shop for transport and refining upgrades. Open Shafts to see the next quota and permit price. Swipe up or down on the scene to step through unlocked levels. The crew follows you. Surface changes the camera only.
+
+## Local studio
+Use PowerShell 7 to run pwsh -File tools/studio/studio.ps1 from the repository and visit http://127.0.0.1:8766/. Stop with Ctrl+C in the server terminal. Local status.json starts from report.json. Update its agents, done indices, task, events, stage and deadline (Unix milliseconds) for each assignment. Set finished false during a countdown. The page polls edit times and that report every three seconds. It cannot monitor external Claude sessions. Capture fresh test images with Godot --script tests/ui.gd -- --capture and then --script tests/ui.gd -- --tour --gallery. Refresh the page after replacing images. No private credentials required.
+
+Run the five suites listed in .github/workflows/check.yml. Tests use separate save slots. Use Godot 4.8 stable with a graphical display for captures.
