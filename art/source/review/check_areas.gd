@@ -36,4 +36,6 @@ func _initialize() -> void:
 				for t in an.get_track_count(): need(ap.get_node(ap.root_node).get_node_or_null(NodePath(an.track_get_path(t).get_concatenated_names())) != null, "track " + str(an.track_get_path(t)))
 		print("area%d tris=%d lights=%d clips=%s size=%s deposit=%s..%s" % [i, tris, lights, clips, a.size.snappedf(.01), d.position.snappedf(.01), d.end.snappedf(.01)])
 		area.free(); dep.free()
+		var pile: Node3D = load("res://art/runtime/load%d.glb" % i).instantiate(); var l := bounds(pile)
+		need(pile.find_child("LoadPile", true, false) is MeshInstance3D, "load%d mesh" % i); need(l.position.x > -.47 and l.end.x < .47 and l.position.z > -.35 and l.end.z < .35 and l.end.y < .241, "load%d bounds %s" % [i, l]); pile.free()
 	print("PASS areas" if bad == 0 else "FAIL areas %d" % bad); quit(int(bad > 0))

@@ -18,7 +18,17 @@ var nav: Array[Tile] = []
 var actions: Array[Button] = []
 var pipes: Array[Tile] = []
 var positions: Array[Tile] = []
-var frame := SubViewportContainer.new()
+const STYLES := ["Pine", "Ember", "Indigo", "Brass"]
+var frame := TextureRect.new()
+var vp := SubViewport.new()
+var coach := preload("res://view/coach.gd").new()
+var zoom: Tile
+var end_lesson: Tile
+var outfit_menu := false
+var coach_button: Tile
+var narration_button: Tile
+var lesson_mode := false
+var render_scale := 1.0
 var header: Tile
 var brand: Tile
 var settings: Tile
@@ -84,6 +94,8 @@ func scale_window() -> void:
 	var design := Vector2i((pixels/factor).round())
 	if win.content_scale_size != design:
 		win.content_scale_size = design
+	if not building:
+		adjust_resolution.call_deferred()
 
 func _ready() -> void:
 	if not get_viewport() is SubViewport:
@@ -94,13 +106,19 @@ func _ready() -> void:
 	bg.color = Color("35232b")
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	frame.stretch = true
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	frame.mouse_filter = MOUSE_FILTER_STOP
+	frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	frame.gui_input.connect(gesture)
 	add_child(frame)
-	var vp := SubViewport.new()
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_2X
+	vp.msaa_3d = Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X
+	vp.mesh_lod_threshold = 0.65
+	vp.texture_mipmap_bias = -0.35
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	frame.add_child(vp)
+	frame.texture = vp.get_texture()
 	vp.add_child(world)
 	header = tile("wood")
 	brand = tile("brand")
@@ -126,6 +144,9 @@ func _ready() -> void:
 	for i in TABS.size():
 		nav.append(tile("nav",["pick","crew","research","museum","shop"][i],show_tab.bind(i)))
 	guide = tile("guide")
+	zoom = tile("zoom","",toggle_zoom)
+	zoom.tooltip_text = tr("Change camera   [Z]")
+	end_lesson = tile("zoom","",dismiss_lesson)
 	popup.mouse_filter = MOUSE_FILTER_IGNORE
 	popup.add_theme_color_override("font_color",Color("ffde71"))
 	popup.add_theme_color_override("font_outline_color",Color("38202a"))
@@ -136,6 +157,9 @@ func _ready() -> void:
 	popup.hide()
 	add_child(popup)
 	store.recover(m)
+	world.focus(2)
+	if not m.coached and session:
+		coach.begin()
 	var income := m.resume(now())
 	amount = m.coins
 	m.changed.connect(refresh)
@@ -149,6 +173,17 @@ func _ready() -> void:
 	persist()
 	if income:
 		flash(tr("While away   +%d coins") % income,"discovery")
+
+func adjust_resolution() -> void:
+	# The HUD uses logical points. The mine renders to physical display pixels.
+	var physical := Vector2(get_window().size)
+	var density := physical / get_viewport_rect().size.max(Vector2.ONE)
+	var desired := frame.size*density
+	var budget := 2300000.0 if OS.has_feature("mobile") else 5500000.0
+	render_scale = minf(1.0 if OS.has_feature("mobile") else 1.25,sqrt(budget/maxf(1.0,desired.x*desired.y)))
+	var target_size := Vector2i((desired*render_scale).round()).max(Vector2i(2,2))
+	if vp.size != target_size:
+		vp.size = target_size
 
 func layout() -> void:
 	if layout_lock or building:
@@ -174,6 +209,9 @@ func layout() -> void:
 	var fy := y+top
 	var fh := h-top-bottom-rail-(0.0 if wide else ph)
 	place(frame,x,fy,left,fh)
+	adjust_resolution()
+	place(zoom,x+left-111,fy+9,102,44)
+	place(end_lesson,x+10,fy+9,86,44)
 	place(header,x,y,w,top)
 	brand.visible = wide
 	if wide:
@@ -205,13 +243,20 @@ func layout() -> void:
 	for j in 5:
 		var center := 5 if j == 2 else 0
 		place(nav[order[j]],x+(w-barw)/2+j*barw/5+space*0.5,y+h-bottom+7-center,barw/5-space,bottom-13+center)
-	var gw := minf(left-20,420)
+	var gw := minf(left-20,560)
 	place(guide,x+(left-gw)/2,fy+fh-(36 if wide else 26),gw,30 if wide else 24)
 	body.add_theme_constant_override("separation",8 if wide else 5)
 	show_tab(tab)
 	layout_lock = false
 
+func toggle_zoom() -> void:
+	if tab == 1 or outfit_menu:
+		show_tab(0)
+	focus_view(-1 if world.target==2 else 2)
+
 func focus_view(i: int) -> void:
+	if world.foreground:
+		show_tab(0)
 	world.focus(-1 if not wide and i==0 and world.target==0 else i)
 	refresh()
 
@@ -223,6 +268,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	match e.keycode:
 		KEY_SPACE: strike()
+		KEY_Z: toggle_zoom()
 		KEY_S: sale()
 		KEY_UP: step(-1)
 		KEY_DOWN: step(1)
@@ -302,6 +348,9 @@ func caption(t: String) -> void:
 	item("",Callable(),"caption").info(tr(t))
 
 func show_tab(i: int) -> void:
+	if i != 4:
+		outfit_menu = false
+	world.foreground = i == 1 or outfit_menu
 	tab = i
 	scroll.scroll_vertical = 0
 	for child in body.get_children():
@@ -341,17 +390,29 @@ func show_tab(i: int) -> void:
 					caption("RELICS" if j == 0 else "ACHIEVEMENTS")
 				extras.append(item("medal"))
 		4:
-			for j in range(1,5):
-				item(BADGES[j],purchase.bind(j),"entry",true)
+			if outfit_menu:
+				for j in STYLES.size():
+					item("crew",choose_style.bind(j),"entry",true)
+			else:
+				for j in range(1,5):
+					item(BADGES[j],purchase.bind(j),"entry",true)
+			var switcher := tile("entry","shop" if outfit_menu else "crew",switch_shop,body)
+			switcher.custom_minimum_size.y = 56 if wide else 48
+			switcher.info(tr("Equipment") if outfit_menu else tr("Miner outfits"),tr("Mine coins only"),tr("View"),true)
+			body.move_child(switcher,0)
 		5:
 			item("gear",toggle.bind("sound"))
 			if OS.has_feature("mobile"):
 				item("gear",toggle.bind("haptic"))
+				narration_button = item("crew",toggle.bind("narration"))
+				coach_button = item("pick",start_lesson)
 			else:
 				item("gear",fullscreen)
+				narration_button = item("crew",toggle.bind("narration"))
+				coach_button = item("pick",start_lesson)
 				caption("KEYBOARD")
 				item("pick").info(tr("Space to mine   /   S to sell"),tr("1–5 menus     D shafts     Esc return"))
-				item("shaft").info(tr("Arrow keys to change depth"),tr("Home for surface     F11 fullscreen"))
+				item("shaft").info(tr("Arrow keys to change depth"),tr("Z close-up     F11 fullscreen"))
 		6:
 			goal = item("",Callable(),"progress")
 			item("shaft",unlock,"entry",true)
@@ -366,6 +427,29 @@ func show_tab(i: int) -> void:
 	transition = create_tween()
 	transition.tween_property(body,"modulate:a",1.0,0.15)
 	refresh()
+
+func switch_shop() -> void:
+	outfit_menu = not outfit_menu
+	show_tab(4)
+
+func choose_style(index: int) -> void:
+	if m.equip(index):
+		flash(tr("%s equipped") % tr(STYLES[index]),"buy")
+	else:
+		flash(tr("Earn %d more coins") % (m.CFG.style_prices[index]-m.coins),"denied")
+
+func start_lesson() -> void:
+	notice = 0
+	coach.begin()
+	world.focus(2)
+	show_tab(0)
+
+func dismiss_lesson() -> void:
+	m.coached = true
+	coach.stop()
+	notice = 0
+	refresh()
+	persist()
 
 func gear(b: Tile, i: int) -> void:
 	var current := m.rate(i)
@@ -408,11 +492,17 @@ func refresh() -> void:
 		nav[i].info(tr(TABS[i]),"","",tab==i)
 	for i in 4:
 		pipes[i].info(tr(["Cart","Lift","Refinery","Ready"][i]),"",str(m.stock[i]))
-	var titles := [cfg.locations[z],"Workers","Research","Museum","Equipment","Settings","Shafts"]
-	var subtitles := ["Shallow Mines","Crew & daily pay","Permanent upgrades","Relics & achievements","Upgrade your production","Game controls","Choose a mining level"]
+	var titles := [cfg.locations[z],"Workers","Research","Museum","Outfits" if outfit_menu else "Equipment","Settings","Shafts"]
+	var subtitles := ["Shallow Mines","Crew & daily pay","Permanent upgrades","Relics & achievements","Cosmetic only" if outfit_menu else "Tools & machinery","Game controls","Choose a mining level"]
 	banner.badge = ["rock","crew","research","museum","shop","gear","shaft"][tab]
 	banner.info(tr(titles[tab]),tr(subtitles[tab]),"%d m" % cfg.depths[z] if tab==0 else tr("Back"))
-	guide.visible = (tab == 0 and (wide or not auto or can_dig or d==7)) or notice > 0
+	coach.update(m,tab)
+	lesson_mode = coach.active and coach.step >= 0
+	end_lesson.visible = lesson_mode
+	end_lesson.info(tr("Done") if coach.step==6 else tr("Skip"))
+	zoom.visible = not world.foreground
+	zoom.info(tr("Zoom out") if world.target == 2 else tr("Close up"))
+	guide.visible = lesson_mode or notice>0 or (tab==0 and (can_dig or (d==7 and done)))
 	if notice <= 0:
 		var help := tr("Mine stone to fill your first cart")
 		if auto:
@@ -429,7 +519,14 @@ func refresh() -> void:
 			help = tr("Open Shafts to unlock %d m") % cfg.depths[d+1]
 		elif d==7 and done:
 			help = tr("Beneath the seal, a second pulse answers.")
-		guide.info(help)
+		guide.info(coach.caption() if lesson_mode else help)
+	for b in actions:
+		b.coached = false
+	depth_button.coached = lesson_mode and coach.step == 5
+	if lesson_mode and tab==0:
+		var highlight: int = [0,0,-1,1,2,-1,-1][coach.step]
+		if highlight >= 0:
+			actions[highlight].coached = true
 	if goal and tab != 1:
 		var target := tr("Next shaft   •   %d m") % cfg.depths[d+1] if d<7 else tr("Sealed Cavern")
 		goal.info(target+"   /   "+tr(cfg.minerals[d]),"","%d / %d" % [refined,needed],done,float(refined)/needed)
@@ -473,9 +570,20 @@ func refresh() -> void:
 				extras[i].info(tr("Relic %d") % (i+1) if i<3 and not found else title,"",(tr("Found") if i<3 else tr("Earned")) if found else "%d/%d" % [total,target],found,float(total)/target)
 		4:
 			for j in 4:
-				gear(actions[j],j+1)
+				if not outfit_menu:
+					gear(actions[j],j+1)
+					continue
+				var unlocked := (m.owned & (1<<j)) != 0
+				var equipped := m.style==j
+				var price := cfg.style_prices[j]
+				actions[j].paid = not unlocked
+				actions[j].accent = world.kit.FINISHES[j]
+				actions[j].info(tr(STYLES[j]),tr("Helmet & pouch"),(tr("Wearing") if equipped else tr("Equip")) if unlocked else str(price),unlocked or m.coins>=price)
+				actions[j].disabled = equipped
 		5:
-			actions[0].info(tr("Sound effects"),"",tr("On") if m.sound else tr("Off"),m.sound)
+			narration_button.info(tr("Tutorial voice"),tr("If available on device") if m.sound else tr("Turn on sound to hear voice"),tr("On") if m.narration else tr("Off"),m.narration)
+			coach_button.info(tr("First shift"),tr("Guided tutorial"),tr("Start"),true)
+			actions[0].info(tr("Sound"),"",tr("On") if m.sound else tr("Off"),m.sound)
 			if OS.has_feature("mobile"):
 				actions[1].info(tr("Haptics"),"",tr("On") if m.haptic else tr("Off"),m.haptic)
 			else:
@@ -503,7 +611,8 @@ func strike() -> void:
 		if pop_tween:
 			pop_tween.kill()
 		popup.text = "+%d" % n
-		popup.position = frame.position + frame.size*Vector2(0.73,0.69)-Vector2(30,10)
+		var loc := world.camera.unproject_position(Vector3(2.8,world.FLOOR_Y+1.45,0.4))
+		popup.position = frame.position + (frame.size*loc/Vector2(vp.size)).clamp(Vector2(36,85),frame.size-Vector2(36,24))-Vector2(30,10)
 		popup.size = Vector2(60,36)
 		popup.modulate.a = 1.0
 		popup.show()
@@ -539,6 +648,8 @@ func daily() -> void:
 
 func toggle(key: String) -> void:
 	m.set(key,not m.get(key))
+	if not m.narration or not m.sound:
+		coach.silence()
 	flash(tr("Settings saved"),"tap")
 
 func persist() -> void:
@@ -549,6 +660,7 @@ func persist() -> void:
 func _process(delta: float) -> void:
 	if paused_at:
 		return
+	coach.tick(delta)
 	elapsed += delta
 	notice -= delta
 	while elapsed >= 1.0:
@@ -564,6 +676,7 @@ func _notification(what: int) -> void:
 	if not ready_to_save or not session:
 		return
 	if what == NOTIFICATION_APPLICATION_PAUSED:
+		coach.silence()
 		paused_at = now()
 		persist()
 	elif what == NOTIFICATION_APPLICATION_RESUMED and paused_at:
@@ -571,4 +684,5 @@ func _notification(what: int) -> void:
 		paused_at = 0
 		persist()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+		coach.stop()
 		persist()

@@ -1,0 +1,468 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://art/runtime/area4.glb" id="1"]
+[ext_resource type="Texture2D" path="res://art/runtime/textures/fx_noise.png" id="e2"]
+[ext_resource type="Shader" path="res://art/runtime/atmosphere/beam.gdshader" id="e3"]
+[ext_resource type="Shader" path="res://art/runtime/atmosphere/haze.gdshader" id="e4"]
+[ext_resource type="Shader" path="res://art/runtime/atmosphere/glow.gdshader" id="e5"]
+
+[sub_resource type="Shader" id="LakeShader"]
+code = "shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+void fragment() {
+	float n1 = texture(noise, vec2(UV.x * 1.1 + TIME * .010, UV.y * 5.0)).r; float n2 = texture(noise, vec2(UV.x * 1.7 - TIME * .013, UV.y * 9.0 + .4)).g;
+	float rip = smoothstep(.62, .80, n1 * .55 + n2 * .55); float d = (UV.x - .565 + (n1 - .5) * .10) * 7.0; float path = exp(-d * d) * (.30 + .9 * rip);
+	vec3 c = mix(vec3(.10, .20, .46), vec3(.03, .06, .20), UV.y);
+	ALBEDO = c + vec3(.62, .80, 1.05) * path + vec3(.34, .46, .70) * rip * .35; ALPHA = clamp(.10 + .20 * UV.y + path * .45 + rip * .14, 0.0, .9);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="LakeMat"]
+shader = SubResource("LakeShader")
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="PlaneMesh" id="LakeMesh"]
+size = Vector2(6.0, 4.15)
+material = SubResource("LakeMat")
+
+[sub_resource type="ShaderMaterial" id="MMoonShaft"]
+shader = ExtResource("e3")
+shader_parameter/tint = Color(0.8118, 0.8941, 1, 1)
+shader_parameter/power = 0.75
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QMoonShaft"]
+size = Vector2(1.7, 3.0)
+material = SubResource("MMoonShaft")
+
+[sub_resource type="ShaderMaterial" id="MMoonShaftB"]
+shader = ExtResource("e3")
+shader_parameter/tint = Color(0.7373, 0.8392, 1, 1)
+shader_parameter/power = 0.45
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QMoonShaftB"]
+size = Vector2(0.8, 2.9)
+material = SubResource("MMoonShaftB")
+
+[sub_resource type="ShaderMaterial" id="MWellLight"]
+shader = ExtResource("e3")
+shader_parameter/tint = Color(0.7373, 0.8235, 1, 1)
+shader_parameter/power = 0.38
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QWellLight"]
+size = Vector2(1.7, 3.9)
+material = SubResource("MWellLight")
+
+[sub_resource type="ShaderMaterial" id="MLakeMist"]
+shader = ExtResource("e4")
+shader_parameter/tint = Color(0.6627, 0.7765, 1, 0.42)
+shader_parameter/drift = 0.005
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QLakeMist"]
+size = Vector2(5.4, 0.55)
+material = SubResource("MLakeMist")
+
+[sub_resource type="ShaderMaterial" id="MNearMist"]
+shader = ExtResource("e4")
+shader_parameter/tint = Color(0.5255, 0.651, 0.9176, 0.28)
+shader_parameter/drift = 0.007
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QNearMist"]
+size = Vector2(5.0, 0.4)
+material = SubResource("MNearMist")
+
+[sub_resource type="Gradient" id="GGlowworms"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(0.7137, 0.8627, 1, 0, 0.7137, 0.8627, 1, 1, 0.8471, 1, 0.9569, 0.7, 0.8471, 1, 0.9569, 0)
+
+[sub_resource type="GradientTexture1D" id="GTGlowworms"]
+gradient = SubResource("GGlowworms")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PGlowworms"]
+emission_shape = 3
+emission_box_extents = Vector3(2.4, 0.22, 1.9)
+direction = Vector3(0, 1, 0)
+spread = 90
+initial_velocity_min = 0.0010000000555810387
+initial_velocity_max = 0.005000000055581039
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTGlowworms")
+
+[sub_resource type="Gradient" id="FadeOut"]
+interpolation_mode = 2
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Dot"]
+gradient = SubResource("FadeOut")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="PartAdd"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Dot")
+disable_receive_shadows = true
+blend_mode = 1
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QGlowworms"]
+material = SubResource("PartAdd")
+size = Vector2(0.06, 0.06)
+
+[sub_resource type="Gradient" id="GSilverDust"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(0.8392, 0.902, 1, 0, 0.8392, 0.902, 1, 0.8, 0.8392, 0.902, 1, 0.56, 0.8392, 0.902, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GTSilverDust"]
+gradient = SubResource("GSilverDust")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PSilverDust"]
+emission_shape = 3
+emission_box_extents = Vector3(3.6, 1.2, 1.6)
+direction = Vector3(0.5547, -0.8321, 0)
+spread = 60
+initial_velocity_min = 0.03605551240011984
+initial_velocity_max = 0.07605551240011985
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTSilverDust")
+turbulence_enabled = true
+turbulence_noise_strength = 0.3
+turbulence_noise_scale = 2.0
+turbulence_influence_min = 0.05
+turbulence_influence_max = 0.15
+
+[sub_resource type="QuadMesh" id="QSilverDust"]
+material = SubResource("PartAdd")
+size = Vector2(0.045, 0.045)
+
+[sub_resource type="Gradient" id="GMoonDust"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.9, 1, 1, 1, 0.63, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GTMoonDust"]
+gradient = SubResource("GMoonDust")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PMoonDust"]
+emission_shape = 3
+emission_box_extents = Vector3(0.7, 0.9, 0.4)
+direction = Vector3(0.3714, -0.9285, 0)
+spread = 40
+initial_velocity_min = 0.05385164962047532
+initial_velocity_max = 0.09385164962047532
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTMoonDust")
+turbulence_enabled = true
+turbulence_noise_strength = 0.3
+turbulence_noise_scale = 2.0
+turbulence_influence_min = 0.05
+turbulence_influence_max = 0.15
+
+[sub_resource type="QuadMesh" id="QMoonDust"]
+material = SubResource("PartAdd")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="Gradient" id="GFaceGlints"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.7, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GTFaceGlints"]
+gradient = SubResource("GFaceGlints")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PFaceGlints"]
+emission_shape = 3
+emission_box_extents = Vector3(0.7, 0.8, 0.3)
+direction = Vector3(0, 1, 0)
+spread = 90
+initial_velocity_min = 0.0010000000555810387
+initial_velocity_max = 0.005000000055581039
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTFaceGlints")
+
+[sub_resource type="QuadMesh" id="QFaceGlints"]
+material = SubResource("PartAdd")
+size = Vector2(0.1, 0.1)
+
+[sub_resource type="Gradient" id="GHitChips"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(0.8118, 0.8549, 0.9412, 0.8, 0.8118, 0.8549, 0.9412, 0.8, 0.8118, 0.8549, 0.9412, 0.56, 0.8118, 0.8549, 0.9412, 0)
+
+[sub_resource type="GradientTexture1D" id="GTHitChips"]
+gradient = SubResource("GHitChips")
+width = 32
+
+[sub_resource type="Curve" id="CHitChips"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CTHitChips"]
+curve = SubResource("CHitChips")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PHitChips"]
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.08, 0.05)
+direction = Vector3(-0.6128, 0.7542, 0.2357)
+spread = 38
+initial_velocity_min = 2.1213203435596424
+initial_velocity_max = 3.5213203435596423
+gravity = Vector3(0, -6.5, 0)
+scale_min = 0.5
+scale_max = 1.3
+scale_curve = SubResource("CTHitChips")
+angle_min = -180
+angle_max = 180
+angular_velocity_min = -400
+angular_velocity_max = 400
+
+[sub_resource type="StandardMaterial3D" id="KHitChips"]
+albedo_color = Color(0.8118, 0.8549, 0.9412, 1)
+roughness = 0.35
+metallic = 0.2
+
+[sub_resource type="PrismMesh" id="QHitChips"]
+material = SubResource("KHitChips")
+size = Vector3(0.075, 0.06, 0.06)
+
+[sub_resource type="Gradient" id="GHitSparks"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 0.6118, 0.7843, 1, 0.7, 0.6118, 0.7843, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GTHitSparks"]
+gradient = SubResource("GHitSparks")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PHitSparks"]
+emission_shape = 3
+emission_box_extents = Vector3(0.03, 0.05, 0.03)
+direction = Vector3(-0.7159, 0.6562, 0.2386)
+spread = 65
+initial_velocity_min = 1.67630549324767
+initial_velocity_max = 3.87630549324767
+gravity = Vector3(0, -3, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTHitSparks")
+
+[sub_resource type="QuadMesh" id="QHitSparks"]
+material = SubResource("PartAdd")
+size = Vector2(0.085, 0.085)
+
+[sub_resource type="ShaderMaterial" id="HaloMat"]
+shader = ExtResource("e5")
+
+[sub_resource type="QuadMesh" id="HaloQuad"]
+material = SubResource("HaloMat")
+
+[sub_resource type="MultiMesh" id="Halos"]
+transform_format = 1
+use_colors = true
+use_custom_data = true
+instance_count = 38
+mesh = SubResource("HaloQuad")
+buffer = PackedFloat32Array(2.795, -0.02509, 0.166, 0.3571, 0, 2.769, 0.4184, 2.298, -0.1679, -0.4177, 2.764, -5.082, 0.4465, 0.4961, 0.55, 1, 0, 0.02, 0, 0, 1.098, -0.009857, 0.06522, 0.3571, 0, 1.088, 0.1644, 2.298, -0.06596, -0.1641, 1.086, -5.082, 0.6, 0.6, 0.6, 1, 0.37, 0.02, 0, 0, 1.697, -0.01523, 0.1008, 0.1701, 0, 1.681, 0.254, 1.084, -0.1019, -0.2536, 1.678, -3.661, 0.75, 0.4353, 0.1882, 1, 0.74, 0.15, 0, 0, 0.4991, -0.00448, 0.02965, 0.1701, 0, 0.4944, 0.07472, 1.084, -0.02998, -0.07458, 0.4935, -3.661, 0.8, 0.6525, 0.4518, 1, 0.11, 0.15, 0, 0, 2.196, -0.01971, 0.1304, 1.027, 0, 2.175, 0.3288, 2.438, -0.1319, -0.3282, 2.171, 0.6184, 0.34, 0.2133, 0.1067, 1, 0.48, 0.12, 0, 0, 0.6488, -0.005825, 0.03854, 1.027, 0, 0.6427, 0.09713, 2.438, -0.03898, -0.09696, 0.6415, 0.6184, 0.7, 0.571, 0.3953, 1, 0.85, 0.12, 0, 0, 0.9982, -0.008961, 0.05929, 0.1701, 0, 0.9888, 0.1494, -0.4305, -0.05996, -0.1492, 0.987, -3.111, 0.4, 0.2165, 0.08784, 1, 0.22, 0.3, 0, 0, 2.196, -0.01971, 0.1304, 3.757, 0, 2.175, 0.3288, 1.318, -0.1319, -0.3282, 2.171, 0.4184, 0.1449, 0.176, 0.22, 1, 0.59, 0.06, 0, 0, 0.2595, -0.00233, 0.01542, -2.275, 0, 0.2571, 0.03885, 2.835, -0.01559, -0.03878, 0.2566, -1.339, 0.6533, 0.85, 0.8067, 1, 0.96, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, -1.061, 0, 0.356, 0.0538, 2.687, -0.02159, -0.0537, 0.3553, -1.413, 0.53, 0.7, 0.85, 1, 0.33, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, 1.254, 0, 0.4548, 0.06874, 3.049, -0.02758, -0.06862, 0.454, -0.722, 0.53, 0.7, 0.85, 1, 0.7, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, 1.329, 0, 0.2571, 0.03885, 2.677, -0.01559, -0.03878, 0.2566, -3.918, 0.6533, 0.85, 0.8067, 1, 0.07, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, -2.165, 0, 0.356, 0.0538, 2.634, -0.02159, -0.0537, 0.3553, -3.49, 0.53, 0.7, 0.85, 1, 0.44, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, 0.3604, 0, 0.4548, 0.06874, 2.846, -0.02758, -0.06862, 0.454, -2.668, 0.53, 0.7, 0.85, 1, 0.81, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, -2.213, 0, 0.2571, 0.03885, 2.68, -0.01559, -0.03878, 0.2566, -3.781, 0.6533, 0.85, 0.8067, 1, 0.18, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, 0.6467, 0, 0.356, 0.0538, 2.823, -0.02159, -0.0537, 0.3553, -2.499, 0.53, 0.7, 0.85, 1, 0.55, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, -1.408, 0, 0.4548, 0.06874, 2.571, -0.02758, -0.06862, 0.454, -2.943, 0.53, 0.7, 0.85, 1, 0.92, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, 1.162, 0, 0.2571, 0.03885, 2.601, -0.01559, -0.03878, 0.2566, -2.541, 0.6533, 0.85, 0.8067, 1, 0.29, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, -1.282, 0, 0.356, 0.0538, 2.799, -0.02159, -0.0537, 0.3553, -0.3664, 0.53, 0.7, 0.85, 1, 0.66, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, 2.293, 0, 0.4548, 0.06874, 2.831, -0.02758, -0.06862, 0.454, -3.357, 0.53, 0.7, 0.85, 1, 0.03, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, 0.6924, 0, 0.2571, 0.03885, 2.886, -0.01559, -0.03878, 0.2566, -0.5965, 0.6533, 0.85, 0.8067, 1, 0.4, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, -2.186, 0, 0.356, 0.0538, 2.86, -0.02159, -0.0537, 0.3553, -2.24, 0.53, 0.7, 0.85, 1, 0.77, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, 0.1174, 0, 0.4548, 0.06874, 2.707, -0.02758, -0.06862, 0.454, -2.346, 0.53, 0.7, 0.85, 1, 0.14, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, 0.4358, 0, 0.2571, 0.03885, 2.986, -0.01559, -0.03878, 0.2566, -1.417, 0.6533, 0.85, 0.8067, 1, 0.51, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, -1.425, 0, 0.356, 0.0538, 2.759, -0.02159, -0.0537, 0.3553, -3.355, 0.53, 0.7, 0.85, 1, 0.88, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, 1.276, 0, 0.4548, 0.06874, 2.914, -0.02758, -0.06862, 0.454, -3.959, 0.53, 0.7, 0.85, 1, 0.25, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, -1.842, 0, 0.2571, 0.03885, 3.032, -0.01559, -0.03878, 0.2566, -1.293, 0.6533, 0.85, 0.8067, 1, 0.62, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, 0.4404, 0, 0.356, 0.0538, 2.832, -0.02159, -0.0537, 0.3553, -3.042, 0.53, 0.7, 0.85, 1, 0.99, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, 1.389, 0, 0.4548, 0.06874, 2.845, -0.02758, -0.06862, 0.454, -3.187, 0.53, 0.7, 0.85, 1, 0.36, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, 2.171, 0, 0.2571, 0.03885, 2.637, -0.01559, -0.03878, 0.2566, -2.863, 0.6533, 0.85, 0.8067, 1, 0.73, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, 0.006728, 0, 0.356, 0.0538, 2.85, -0.02159, -0.0537, 0.3553, -1.549, 0.53, 0.7, 0.85, 1, 0.1, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, 1.846, 0, 0.4548, 0.06874, 2.579, -0.02758, -0.06862, 0.454, -3.69, 0.53, 0.7, 0.85, 1, 0.47, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, -1.513, 0, 0.2571, 0.03885, 2.607, -0.01559, -0.03878, 0.2566, -2.024, 0.6533, 0.85, 0.8067, 1, 0.84, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, -1.124, 0, 0.356, 0.0538, 2.859, -0.02159, -0.0537, 0.3553, -0.6852, 0.53, 0.7, 0.85, 1, 0.21, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, 0.04193, 0, 0.4548, 0.06874, 2.847, -0.02758, -0.06862, 0.454, -3.819, 0.53, 0.7, 0.85, 1, 0.58, 0.55, 0, 0, 0.2595, -0.00233, 0.01542, 1.434, 0, 0.2571, 0.03885, 2.591, -0.01559, -0.03878, 0.2566, -3.803, 0.6533, 0.85, 0.8067, 1, 0.95, 0.55, 0, 0, 0.3594, -0.003226, 0.02134, -0.6746, 0, 0.356, 0.0538, 2.834, -0.02159, -0.0537, 0.3553, -0.5034, 0.53, 0.7, 0.85, 1, 0.32, 0.55, 0, 0, 0.4592, -0.004122, 0.02727, -1.219, 0, 0.4548, 0.06874, 2.751, -0.02758, -0.06862, 0.454, -1.96, 0.53, 0.7, 0.85, 1, 0.69, 0.55, 0, 0)
+
+[sub_resource type="Animation" id="Ambience"]
+resource_name = "Ambience"
+length = 12.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Moonlight:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.00, 0.25, 0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, 3.25, 3.50, 3.75, 4.00, 4.25, 4.50, 4.75, 5.00, 5.25, 5.50, 5.75, 6.00, 6.25, 6.50, 6.75, 7.00, 7.25, 7.50, 7.75, 8.00, 8.25, 8.50, 8.75, 9.00, 9.25, 9.50, 9.75, 10.00, 10.25, 10.50, 10.75, 11.00, 11.25, 11.50, 11.75, 12.00),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.400, 2.450, 2.496, 2.536, 2.566, 2.585, 2.592, 2.585, 2.566, 2.536, 2.496, 2.450, 2.400, 2.350, 2.304, 2.264, 2.234, 2.215, 2.208, 2.215, 2.234, 2.264, 2.304, 2.350, 2.400, 2.450, 2.496, 2.536, 2.566, 2.585, 2.592, 2.585, 2.566, 2.536, 2.496, 2.450, 2.400, 2.350, 2.304, 2.264, 2.234, 2.215, 2.208, 2.215, 2.234, 2.264, 2.304, 2.350, 2.400]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("BoatLantern:light_energy")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.00, 0.25, 0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, 3.25, 3.50, 3.75, 4.00, 4.25, 4.50, 4.75, 5.00, 5.25, 5.50, 5.75, 6.00, 6.25, 6.50, 6.75, 7.00, 7.25, 7.50, 7.75, 8.00, 8.25, 8.50, 8.75, 9.00, 9.25, 9.50, 9.75, 10.00, 10.25, 10.50, 10.75, 11.00, 11.25, 11.50, 11.75, 12.00),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [2.081, 2.123, 1.948, 2.068, 1.919, 1.890, 2.052, 1.999, 2.081, 2.062, 1.948, 1.958, 1.919, 2.008, 2.052, 2.048, 2.081, 1.918, 1.948, 1.984, 1.919, 2.139, 2.052, 1.955, 2.081, 1.836, 1.948, 2.119, 1.919, 2.151, 2.052, 1.813, 2.081, 1.897, 1.948, 2.229, 1.919, 2.032, 2.052, 1.764, 2.081, 2.041, 1.948, 2.204, 1.919, 1.902, 2.052, 1.857, 2.081]
+}
+
+[sub_resource type="AnimationLibrary" id="Lib"]
+_data = {
+&"Ambience": SubResource("Ambience")
+}
+
+[node name="SilverChamber" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="AnimationPlayer" parent="Model"]
+autoplay = "Work"
+
+[node name="Lake" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9874, -0.158, 0, 0.158, 0.9874, -0.15, 0.27, -3.6)
+cast_shadow = 0
+mesh = SubResource("LakeMesh")
+
+[node name="Moonlight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 2, -2.9)
+light_color = Color(0.7216, 0.8392, 1, 1)
+light_energy = 2.4
+light_cull_mask = 2
+omni_range = 4.6
+omni_attenuation = 1.2
+light_specular = 0.7
+
+[node name="FaceLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.9, 1.5)
+light_color = Color(0.8627, 0.9098, 1, 1)
+light_energy = 2.0
+light_cull_mask = 2
+omni_range = 3.0
+omni_attenuation = 1.2
+light_specular = 0.7
+
+[node name="BoatLantern" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.263, 1.116, -3.48)
+light_color = Color(1, 0.6039, 0.2902, 1)
+light_energy = 2.0
+light_cull_mask = 2
+omni_range = 1.9
+omni_attenuation = 1.2
+light_specular = 0.7
+
+[node name="CrewLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 2.3, 1.4)
+light_color = Color(1, 0.7804, 0.5647, 1)
+light_energy = 1.2
+light_cull_mask = 2
+omni_range = 4.0
+omni_attenuation = 1.2
+light_specular = 0.7
+
+[node name="MoonShaft" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9873, 0.1473, 0.05929, -0.1547, 0.9766, 0.1494, -0.03589, -0.1567, 0.987, 0.05, 1.55, -4.3)
+cast_shadow = 0
+mesh = SubResource("QMoonShaft")
+
+[node name="MoonShaftB" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9918, -0.1133, 0.05929, 0.1034, 0.9834, 0.1494, -0.07523, -0.1421, 0.987, 0.75, 1.6, -3.9)
+cast_shadow = 0
+mesh = SubResource("QMoonShaftB")
+
+[node name="WellLight" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9964, -0.06119, 0.05929, 0.05175, 0.9874, 0.1494, -0.06769, -0.1458, 0.987, -3.95, 1.88, -0.55)
+cast_shadow = 0
+mesh = SubResource("QWellLight")
+
+[node name="LakeMist" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9982, -0.008961, 0.05929, 0, 0.9888, 0.1494, -0.05996, -0.1492, 0.987, -0.1, 0.59, -4.6)
+cast_shadow = 0
+mesh = SubResource("QLakeMist")
+
+[node name="NearMist" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9982, -0.008961, 0.05929, 0, 0.9888, 0.1494, -0.05996, -0.1492, 0.987, -0.3, 0.106, -2.1)
+cast_shadow = 0
+mesh = SubResource("QNearMist")
+
+[node name="Glowworms" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.02, -1.6)
+cast_shadow = 0
+amount = 46
+lifetime = 5
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PGlowworms")
+draw_pass_1 = SubResource("QGlowworms")
+preprocess = 5
+
+[node name="SilverDust" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.6, -0.6)
+cast_shadow = 0
+amount = 44
+lifetime = 9
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PSilverDust")
+draw_pass_1 = SubResource("QSilverDust")
+preprocess = 9
+
+[node name="MoonDust" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1.4, -4)
+cast_shadow = 0
+amount = 26
+lifetime = 8
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PMoonDust")
+draw_pass_1 = SubResource("QMoonDust")
+preprocess = 8
+
+[node name="FaceGlints" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 1, 0.5)
+cast_shadow = 0
+amount = 14
+lifetime = 1.6
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PFaceGlints")
+draw_pass_1 = SubResource("QFaceGlints")
+preprocess = 1.6
+
+[node name="HitChips" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.86, 0.92, 0.3)
+cast_shadow = 0
+amount = 16
+lifetime = 0.75
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PHitChips")
+draw_pass_1 = SubResource("QHitChips")
+emitting = false
+one_shot = true
+explosiveness = 0.92
+
+[node name="HitSparks" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.86, 0.92, 0.3)
+cast_shadow = 0
+amount = 22
+lifetime = 0.5
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PHitSparks")
+draw_pass_1 = SubResource("QHitSparks")
+emitting = false
+one_shot = true
+explosiveness = 0.92
+
+[node name="Halos" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+multimesh = SubResource("Halos")
+
+[node name="Ambience" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("Lib")
+}
+autoplay = "Ambience"
+
+[editable path="Model"]

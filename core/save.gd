@@ -4,7 +4,14 @@ const Mine = preload("res://core/mine.gd")
 var path: String
 var generation := 0
 
-func _init(slot: String = "mine") -> void:
+var legacy_path := ""
+
+func _init(slot: String = "", legacy: String = "") -> void:
+	if slot.is_empty():
+		slot = "mine_v4_"
+		legacy = "mine"
+	if not legacy.is_empty():
+		legacy_path = ProjectSettings.globalize_path("user://" + legacy)
 	path = ProjectSettings.globalize_path("user://" + slot)
 
 func read_file(file: String) -> Dictionary:
@@ -29,8 +36,16 @@ func checksum(data: PackedByteArray) -> PackedByteArray:
 	return ctx.finish()
 
 func recover(m: Mine) -> bool:
+	if recover_pair(m,path):
+		return true
+	# Older clients keep writing the old pair. Only migrate on first launch.
+	if legacy_path.is_empty() or FileAccess.file_exists(path+"0") or FileAccess.file_exists(path+"1"):
+		return false
+	return recover_pair(m,legacy_path)
+
+func recover_pair(m: Mine, prefix: String) -> bool:
 	for i in 2:
-		var d := read_file(path + str(i))
+		var d := read_file(prefix + str(i))
 		if not d.is_empty() and d.seq > generation and m.restore(d):
 			generation = d.seq
 	return generation > 0

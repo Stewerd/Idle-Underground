@@ -1,0 +1,406 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://art/runtime/area6.glb" id="1"]
+[ext_resource type="Texture2D" path="res://art/runtime/textures/fx_noise.png" id="e2"]
+[ext_resource type="Shader" path="res://art/runtime/atmosphere/beam.gdshader" id="e3"]
+[ext_resource type="Shader" path="res://art/runtime/atmosphere/haze.gdshader" id="e4"]
+[ext_resource type="Shader" path="res://art/runtime/atmosphere/glow.gdshader" id="e5"]
+
+[sub_resource type="ShaderMaterial" id="MSunShaft"]
+shader = ExtResource("e3")
+shader_parameter/tint = Color(1, 0.8471, 0.5647, 1)
+shader_parameter/power = 0.7
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QSunShaft"]
+size = Vector2(2.1, 2.9)
+material = SubResource("MSunShaft")
+
+[sub_resource type="ShaderMaterial" id="MSunShaftB"]
+shader = ExtResource("e3")
+shader_parameter/tint = Color(1, 0.8784, 0.6275, 1)
+shader_parameter/power = 0.34
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QSunShaftB"]
+size = Vector2(0.7, 2.7)
+material = SubResource("MSunShaftB")
+
+[sub_resource type="ShaderMaterial" id="MWellLight"]
+shader = ExtResource("e3")
+shader_parameter/tint = Color(1, 0.8471, 0.6275, 1)
+shader_parameter/power = 0.36
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QWellLight"]
+size = Vector2(1.7, 3.9)
+material = SubResource("MWellLight")
+
+[sub_resource type="ShaderMaterial" id="MHallMist"]
+shader = ExtResource("e4")
+shader_parameter/tint = Color(0.498, 0.7216, 0.6588, 0.28)
+shader_parameter/drift = 0.01
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QHallMist"]
+size = Vector2(3.4, 0.5)
+material = SubResource("MHallMist")
+
+[sub_resource type="ShaderMaterial" id="MStairMist"]
+shader = ExtResource("e4")
+shader_parameter/tint = Color(0.5608, 0.8471, 0.7529, 0.26)
+shader_parameter/drift = 0.008
+shader_parameter/noise = ExtResource("e2")
+
+[sub_resource type="QuadMesh" id="QStairMist"]
+size = Vector2(3.4, 0.5)
+material = SubResource("MStairMist")
+
+[sub_resource type="Gradient" id="GOldDust"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 0.8627, 0.6275, 0, 1, 0.8627, 0.6275, 0.7, 1, 0.8627, 0.6275, 0.49, 1, 0.8627, 0.6275, 0)
+
+[sub_resource type="GradientTexture1D" id="GTOldDust"]
+gradient = SubResource("GOldDust")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="POldDust"]
+emission_shape = 3
+emission_box_extents = Vector3(3.6, 1.3, 1)
+direction = Vector3(0.8575, -0.5145, 0)
+spread = 80
+initial_velocity_min = 0.05830952033322976
+initial_velocity_max = 0.12830952033322976
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTOldDust")
+turbulence_enabled = true
+turbulence_noise_strength = 0.5
+turbulence_noise_scale = 2.0
+turbulence_influence_min = 0.05
+turbulence_influence_max = 0.15
+
+[sub_resource type="Gradient" id="FadeOut"]
+interpolation_mode = 2
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Dot"]
+gradient = SubResource("FadeOut")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="PartAdd"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Dot")
+disable_receive_shadows = true
+blend_mode = 1
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QOldDust"]
+material = SubResource("PartAdd")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="Gradient" id="GSandFall"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 0.8627, 0.6588, 0, 1, 0.8627, 0.6588, 0.8, 1, 0.8627, 0.6588, 0.56, 1, 0.8627, 0.6588, 0)
+
+[sub_resource type="GradientTexture1D" id="GTSandFall"]
+gradient = SubResource("GSandFall")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PSandFall"]
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.02, 0.05)
+direction = Vector3(0, -1, 0)
+spread = 4
+initial_velocity_min = 0.20000000707805143
+initial_velocity_max = 0.32000000707805143
+gravity = Vector3(0, -2, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTSandFall")
+
+[sub_resource type="StandardMaterial3D" id="PartMix"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Dot")
+disable_receive_shadows = true
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QSandFall"]
+material = SubResource("PartMix")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="Gradient" id="GSpirits"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(0.2353, 0.9412, 0.7059, 0, 0.2353, 0.9412, 0.7059, 1, 0.7529, 1, 0.8941, 0.7, 0.7529, 1, 0.8941, 0)
+
+[sub_resource type="GradientTexture1D" id="GTSpirits"]
+gradient = SubResource("GSpirits")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PSpirits"]
+emission_shape = 3
+emission_box_extents = Vector3(1.6, 0.3, 0.5)
+direction = Vector3(0, 1, 0)
+spread = 25
+initial_velocity_min = 0.21999999940395354
+initial_velocity_max = 0.33999999940395353
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTSpirits")
+turbulence_enabled = true
+turbulence_noise_strength = 1.0
+turbulence_noise_scale = 2.0
+turbulence_influence_min = 0.05
+turbulence_influence_max = 0.15
+
+[sub_resource type="QuadMesh" id="QSpirits"]
+material = SubResource("PartAdd")
+size = Vector2(0.06, 0.06)
+
+[sub_resource type="Gradient" id="GHitChips"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(0.8471, 0.6824, 0.4941, 0.8, 0.8471, 0.6824, 0.4941, 0.8, 0.8471, 0.6824, 0.4941, 0.56, 0.8471, 0.6824, 0.4941, 0)
+
+[sub_resource type="GradientTexture1D" id="GTHitChips"]
+gradient = SubResource("GHitChips")
+width = 32
+
+[sub_resource type="Curve" id="CHitChips"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CTHitChips"]
+curve = SubResource("CHitChips")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PHitChips"]
+emission_shape = 3
+emission_box_extents = Vector3(0.05, 0.08, 0.05)
+direction = Vector3(-0.6128, 0.7542, 0.2357)
+spread = 38
+initial_velocity_min = 2.1213203435596424
+initial_velocity_max = 3.5213203435596423
+gravity = Vector3(0, -6.5, 0)
+scale_min = 0.5
+scale_max = 1.3
+scale_curve = SubResource("CTHitChips")
+angle_min = -180
+angle_max = 180
+angular_velocity_min = -400
+angular_velocity_max = 400
+
+[sub_resource type="StandardMaterial3D" id="KHitChips"]
+albedo_color = Color(0.8471, 0.6824, 0.4941, 1)
+roughness = 0.35
+metallic = 0.2
+
+[sub_resource type="PrismMesh" id="QHitChips"]
+material = SubResource("KHitChips")
+size = Vector3(0.075, 0.06, 0.06)
+
+[sub_resource type="Gradient" id="GHitSparks"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 0.8784, 0.6275, 1, 1, 0.8784, 0.6275, 1, 0.251, 0.9412, 0.7216, 0.7, 0.251, 0.9412, 0.7216, 0)
+
+[sub_resource type="GradientTexture1D" id="GTHitSparks"]
+gradient = SubResource("GHitSparks")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="PHitSparks"]
+emission_shape = 3
+emission_box_extents = Vector3(0.03, 0.05, 0.03)
+direction = Vector3(-0.7159, 0.6562, 0.2386)
+spread = 65
+initial_velocity_min = 1.67630549324767
+initial_velocity_max = 3.87630549324767
+gravity = Vector3(0, -3, 0)
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GTHitSparks")
+
+[sub_resource type="QuadMesh" id="QHitSparks"]
+material = SubResource("PartAdd")
+size = Vector2(0.085, 0.085)
+
+[sub_resource type="ShaderMaterial" id="HaloMat"]
+shader = ExtResource("e5")
+
+[sub_resource type="QuadMesh" id="HaloQuad"]
+material = SubResource("HaloMat")
+
+[sub_resource type="MultiMesh" id="Halos"]
+transform_format = 1
+use_colors = true
+use_custom_data = true
+instance_count = 12
+mesh = SubResource("HaloQuad")
+buffer = PackedFloat32Array(2.396, -0.02151, 0.1423, 0.9271, 0, 2.373, 0.3587, 2.468, -0.1439, -0.358, 2.369, 0.7384, 0.34, 0.2133, 0.1067, 1, 0, 0.12, 0, 0, 0.6987, -0.006273, 0.0415, 0.9271, 0, 0.6921, 0.1046, 2.468, -0.04197, -0.1044, 0.6909, 0.7384, 0.7, 0.571, 0.3953, 1, 0.37, 0.12, 0, 0, 1.597, -0.01434, 0.09487, -2.413, 0, 1.582, 0.2391, 1.438, -0.09594, -0.2387, 1.579, -0.5016, 0.4, 0.251, 0.1255, 1, 0.74, 0.12, 0, 0, 0.7986, -0.007169, 0.04743, 0.8871, 0, 0.791, 0.1196, 1.408, -0.04797, -0.1193, 0.7896, -4.182, 0.6, 0.3765, 0.1882, 1, 0.11, 0.15, 0, 0, 1.996, -0.01792, 0.1186, -1.213, 0, 1.978, 0.2989, 1.098, -0.1199, -0.2983, 1.974, -1.482, 0.06275, 0.4549, 0.3137, 1, 0.48, 0.25, 0, 0, 0.6987, -0.006273, 0.0415, -1.213, 0, 0.6921, 0.1046, 1.038, -0.04197, -0.1044, 0.6909, -1.482, 0.3137, 0.5, 0.4235, 1, 0.85, 0.25, 0, 0, 1.996, -0.01792, 0.1186, 0.7471, 0, 1.978, 0.2989, 1.098, -0.1199, -0.2983, 1.974, -1.482, 0.06275, 0.4549, 0.3137, 1, 0.22, 0.25, 0, 0, 0.6987, -0.006273, 0.0415, 0.7471, 0, 0.6921, 0.1046, 1.038, -0.04197, -0.1044, 0.6909, -1.482, 0.3137, 0.5, 0.4235, 1, 0.59, 0.25, 0, 0, 0.7487, -0.006721, 0.04447, -0.5029, 0, 0.7416, 0.1121, 1.08, -0.04497, -0.1119, 0.7402, -4.432, 0.0949, 0.5176, 0.3624, 1, 0.96, 0.06, 0, 0, 0.7487, -0.006721, 0.04447, -0.002885, 0, 0.7416, 0.1121, 1.106, -0.04497, -0.1119, 0.7402, -4.432, 0.0949, 0.5176, 0.3624, 1, 0.33, 0.06, 0, 0, 1.897, -0.01703, 0.1127, 3.557, 0, 1.879, 0.2839, 0.8679, -0.1139, -0.2834, 1.875, 0.7184, 0.0251, 0.182, 0.1255, 1, 0.7, 0.08, 0, 0, 0.7986, -0.007169, 0.04743, -1.613, 0, 0.791, 0.1196, 1.368, -0.04797, -0.1193, 0.7896, -0.7216, 0.06039, 0.3294, 0.2306, 1, 0.07, 0.08, 0, 0)
+
+[sub_resource type="Animation" id="Ambience"]
+resource_name = "Ambience"
+length = 12.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("JadeLight:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.00, 0.25, 0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, 3.25, 3.50, 3.75, 4.00, 4.25, 4.50, 4.75, 5.00, 5.25, 5.50, 5.75, 6.00, 6.25, 6.50, 6.75, 7.00, 7.25, 7.50, 7.75, 8.00, 8.25, 8.50, 8.75, 9.00, 9.25, 9.50, 9.75, 10.00, 10.25, 10.50, 10.75, 11.00, 11.25, 11.50, 11.75, 12.00),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.100, 1.200, 1.113, 1.041, 1.082, 1.059, 1.056, 1.114, 1.100, 1.128, 1.200, 1.106, 1.038, 1.141, 1.087, 0.958, 1.100, 1.200, 1.056, 1.094, 1.242, 1.112, 1.000, 1.114, 1.100, 1.000, 1.087, 1.159, 1.118, 1.141, 1.144, 1.086, 1.100, 1.072, 1.000, 1.094, 1.162, 1.059, 1.113, 1.242, 1.100, 1.000, 1.144, 1.106, 0.958, 1.088, 1.200, 1.086, 1.100]
+}
+
+[sub_resource type="AnimationLibrary" id="Lib"]
+_data = {
+&"Ambience": SubResource("Ambience")
+}
+
+[node name="AncientExcavation" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1")]
+
+[node name="AnimationPlayer" parent="Model"]
+autoplay = "Work"
+
+[node name="CampLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 2.3, 1.3)
+light_color = Color(1, 0.7216, 0.4392, 1)
+light_energy = 1.7
+light_cull_mask = 2
+omni_range = 3.6
+omni_attenuation = 1.2
+light_specular = 0.7
+
+[node name="FaceLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.8, 1.5)
+light_color = Color(1, 0.7843, 0.5647, 1)
+light_energy = 1.6
+light_cull_mask = 2
+omni_range = 2.7
+omni_attenuation = 1.2
+light_specular = 0.7
+
+[node name="JadeLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 1.2, -1.9)
+light_color = Color(0.2353, 0.9412, 0.7059, 1)
+light_energy = 1.1
+light_cull_mask = 2
+omni_range = 2.6
+omni_attenuation = 1.2
+light_specular = 0.7
+
+[node name="ColossusLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 1.9, -3.5)
+light_color = Color(1, 0.8235, 0.5804, 1)
+light_energy = 3.4
+light_cull_mask = 2
+omni_range = 3.0
+omni_attenuation = 1.2
+light_specular = 0.7
+
+[node name="SunShaft" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9845, -0.165, 0.05929, 0.1547, 0.9766, 0.1494, -0.08256, -0.138, 0.987, -0.35, 1.85, -4.2)
+cast_shadow = 0
+mesh = SubResource("QSunShaft")
+
+[node name="SunShaftB" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9745, -0.2163, 0.05929, 0.2056, 0.9672, 0.1494, -0.08967, -0.1334, 0.987, 0.6, 1.8, -3.6)
+cast_shadow = 0
+mesh = SubResource("QSunShaftB")
+
+[node name="WellLight" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9964, -0.06119, 0.05929, 0.05175, 0.9874, 0.1494, -0.06769, -0.1458, 0.987, -3.95, 1.88, -0.55)
+cast_shadow = 0
+mesh = SubResource("QWellLight")
+
+[node name="HallMist" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9982, -0.008961, 0.05929, 0, 0.9888, 0.1494, -0.05996, -0.1492, 0.987, -0.2, 0.46, -3.6)
+cast_shadow = 0
+mesh = SubResource("QHallMist")
+
+[node name="StairMist" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9982, -0.008961, 0.05929, 0, 0.9888, 0.1494, -0.05996, -0.1492, 0.987, -0.2, 0.25, -1.65)
+cast_shadow = 0
+mesh = SubResource("QStairMist")
+
+[node name="OldDust" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.7, 0.2)
+cast_shadow = 0
+amount = 46
+lifetime = 8
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("POldDust")
+draw_pass_1 = SubResource("QOldDust")
+preprocess = 8
+
+[node name="SandFall" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 2.75, -2.9)
+cast_shadow = 0
+amount = 26
+lifetime = 1.3
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PSandFall")
+draw_pass_1 = SubResource("QSandFall")
+preprocess = 1.3
+
+[node name="Spirits" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.8, -2.2)
+cast_shadow = 0
+amount = 22
+lifetime = 5
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PSpirits")
+draw_pass_1 = SubResource("QSpirits")
+preprocess = 5
+
+[node name="HitChips" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.86, 0.92, 0.3)
+cast_shadow = 0
+amount = 16
+lifetime = 0.75
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PHitChips")
+draw_pass_1 = SubResource("QHitChips")
+emitting = false
+one_shot = true
+explosiveness = 0.92
+
+[node name="HitSparks" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.86, 0.92, 0.3)
+cast_shadow = 0
+amount = 22
+lifetime = 0.5
+visibility_aabb = AABB(-6, -4, -7, 12, 9, 10)
+process_material = SubResource("PHitSparks")
+draw_pass_1 = SubResource("QHitSparks")
+emitting = false
+one_shot = true
+explosiveness = 0.92
+
+[node name="Halos" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+multimesh = SubResource("Halos")
+
+[node name="Ambience" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("Lib")
+}
+autoplay = "Ambience"
+
+[editable path="Model"]

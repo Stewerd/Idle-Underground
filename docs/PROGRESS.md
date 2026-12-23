@@ -10,3 +10,7 @@ Integrated art kit 1 on the gameplay branch. Windows Godot 4.8 mobile renderer o
 
 
 The responsive interface replaces plain stacked menus with original illustrated navigation, a queue strip, price comparisons and progress meters. Windows desktop and portrait layouts rendered in Godot 4.8 on Windows. Seven local suites passed including keyboard commands. Export pack created locally. Physical touch, high-DPI device tests and storefront signing remain open.
+
+Eight local suites passed on Windows Godot 4.8. Verified 1595×931 render target for a 1276×745 mine at 1920×1080, plus portrait and desktop layout captures. First shift captions and saved gear are active. Optional Windows speech failed the completion check in the sandbox. Keep speech opt-in pending validation. Physical mobile testing remains open.
+
+Save isolation follow-up. The v4 client uses mine_v4_0 and mine_v4_1. It reads legacy mine0 and mine1 on first launch if neither new file exists. The detail suite checks that a legacy process writing later cannot replace progress in the new slots. Keep one current game window open at a time.
