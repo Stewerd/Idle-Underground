@@ -85,3 +85,18 @@ Hand tools, built by `build/build_tools.py [name]`. Authored in the first miner'
 | drill_industrial | 1,794 / 6 | Idle 0.8, Work 0.8 | Crystal | Attaches correctly; needs a miner `Drill` clip |
 
 Rebuild: run the build script, Godot import, `import_machines.py`, import again. `review/check_machines.gd` checks materials, markers, clips, floor contact and moving bounds; `review/machine.gd` renders any machine or tool in the game view.
+
+## Miners, Uncommon to Mythic
+Built by `build/build_miner_<tier>.py` on `build/crew.py` (parametric skeleton, body builders, shared clips, cloth and hair physics, export). Source `blend/miner_<tier>.blend`, export `miner_<tier>.glb`. Status Review: checked in Godot through the gameplay camera on software Vulkan, not on a phone or wired to gameplay.
+
+| Tier | Character | Height | Triangles with pickaxe | Surfaces | Materials | Own clips |
+|---|---|---|---|---|---|---|
+| uncommon | Trail Scout | 1.49 m | 3,992 | 6 | Timber, Iron, Lamp | Idle, Celebrate, Rest |
+| rare | Blaster | 1.59 m | 3,984 | 6 | Timber, Iron, Lamp | Idle, Celebrate, Rest |
+| epic | Steam Engineer | 1.71 m | 4,994 | 7 | Timber, Iron, Lamp, Crystal | Idle, Celebrate, Discover, Rest |
+| legendary | Old Foreman | 1.75 m | 4,992 | 6 | Timber, Iron, Lamp | Idle, Unload, Celebrate, Rest |
+| mythic | Crystal Warden | 1.76 m | 4,994 | 7 | Timber, Iron, Crystal | Idle, Celebrate, Rest |
+
+Surfaces include `Haul`, the Rock lump used by Load and Unload, which adds 20 triangles. Clips (seconds): Idle 4, Mine 1.4, Walk 0.8, Run 0.6, Carry 0.8, Drill 2, Load 2.4, Unload 2.6, Operate 2, Celebrate 1.2, Discover 3 (once), Rest 5.
+
+Rebuild: run the build script, Godot import, `import_crew.py`, import again; `review/crew.sh` does the imports and renders a sheet. `review/check_crew.gd` checks nodes, bones, clips, loops, foot slide and the contact point.
