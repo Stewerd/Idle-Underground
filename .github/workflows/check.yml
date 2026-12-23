@@ -96,29 +96,3 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/ios"
           xcodebuild -project Underground.xcodeproj -scheme Underground -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -archivePath "$RUNNER_TEMP/Underground.xcarchive" archive -quiet
-
-      - name: Send internal build to TestFlight
-        if: contains(github.event.head_commit.message, '[testflight]')
-        env:
-          ASC_PEM: ${{ secrets.IU_SIGN_ONCE }}
-          KEY_ID: W9G3W59D3J
-          ISSUER_ID: 4a0bb786-cbe2-4399-822d-c277bddd2751
-        run: |
-          set -euo pipefail
-          umask 077
-          cd "$RUNNER_TEMP/ios"
-          key="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
-          trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$ASC_PEM" > "$key"
-          unset ASC_PEM
-          openssl pkey -in "$key" -noout
-          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
-          opts="$RUNNER_TEMP/upload.plist"
-          plutil -create xml1 "$opts"
-          plutil -insert method -string app-store-connect "$opts"
-          plutil -insert destination -string upload "$opts"
-          plutil -insert teamID -string FJTM8KV7A5 "$opts"
-          plutil -insert signingStyle -string automatic "$opts"
-          plutil -insert testFlightInternalTestingOnly -bool YES "$opts"
-          plutil -insert manageAppVersionAndBuildNumber -bool NO "$opts"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Underground.xcarchive" -exportOptionsPlist "$opts" -exportPath "$RUNNER_TEMP/dist" "${auth[@]}"
