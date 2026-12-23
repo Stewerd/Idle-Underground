@@ -20,6 +20,10 @@ func _run() -> void:
 	# The game draws the 3D view at logical size and stretches it. Draw at window pixels here unless soft=1.
 	if not opt.has("soft"):
 		var k: float = root.get_final_transform().get_scale().x; s.frame.size *= k; s.frame.scale = Vector2.ONE / k
+	# life=<seconds> jumps every ambient Life clip to that moment.
+	if opt.has("life"):
+		for ap in s.world.find_children("*", "AnimationPlayer", true, false):
+			if ap.has_animation("Life"): ap.play("Life"); ap.seek(float(opt.life), true); ap.speed_scale = 1.0 if n_frames() > 0 else 0.0
 	var n := int(opt.get("frames", "0"))
 	if n == 0:
 		for i in int(float(opt.wait) * 30): s.world._process(1.0 / 30)
@@ -31,3 +35,5 @@ func _run() -> void:
 		root.get_texture().get_image().save_jpg("%s%04d.jpg" % [opt.out, f], .9)
 	for i in 2: DirAccess.remove_absolute(s.store.path + str(i))
 	quit()
+
+func n_frames() -> int: return int(opt.get("frames", "0"))
