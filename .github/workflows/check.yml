@@ -45,7 +45,7 @@ jobs:
 
   ios:
     if: github.event_name == 'push' && github.ref == 'refs/heads/development/gameplay' && contains(github.event.head_commit.message, '[ios]')
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +54,9 @@ jobs:
       - name: Export the iPhone project
         run: |
           set -euo pipefail
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          if [[ -n "$xcode" ]]; then sudo xcode-select -s "$xcode/Contents/Developer"; fi
+          xcodebuild -version
           base=https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable
           curl -fsSL --retry 3 https://api.github.com/repos/godotengine/godot/releases/tags/4.8-stable > /tmp/release.json
           jq -r '.assets[].name' /tmp/release.json | grep macos
@@ -85,4 +88,4 @@ jobs:
       - name: Compile for iPhone without signing
         run: |
           cd "$RUNNER_TEMP/ios"
-          xcodebuild -project Underground.xcodeproj -scheme Underground -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build -quiet
+          xcodebuild -project Underground.xcodeproj -scheme Underground -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -archivePath "$RUNNER_TEMP/Underground.xcarchive" archive -quiet
