@@ -25,3 +25,13 @@ Needs Python 3.13, `pip install bpy==5.2.6 numpy pillow`, Godot 4.8.
 In each .blend, the named collections hold separate editable parts and `EXPORT` holds the joined copies. The scripts regenerate both files, so hand edits to a .blend must be exported by hand or moved into the script.
 
 Review camera: `godot --path . --rendering-method mobile --script art/source/review/capture.gd -- out=/tmp/a.png view=slice`. `view=game` loads the real view/world.gd camera and lights with this kit in place of the stand-in boxes; judge assets there first.
+
+## Layer 1 areas
+Each depth index has a room scene, its room model and an ore face. `area<N>.tscn` is what gameplay loads: it holds the model with its `Work` clip on autoplay, up to 4 lights, halos (one draw), light shafts, mist, particles and the one-shot `HitChips` and `HitSparks`. Rooms keep the shaft contract (10 x 4 x 3 m, floor-centre origin, lift well at x -5 to -3, rails at z 0) plus a scenic recess behind the back wall to z -6 and ore fringe set into the surrounding rock. Status "Review": checked in Godot 4.8 through the gameplay camera on software Vulkan, not on a phone.
+
+| Index | Area | Source (`art/source/build`) | Export (`art/runtime`) | Triangles, room / ore face | Clips (loop) | Extra materials | Status |
+|---|---|---|---|---|---|---|---|
+| 1 | Coal Deposit, 10 m | build_area1.py | area1.tscn, area1.glb, deposit1.glb | 23,766 / 1,320 | Work 2.0 s: fan, flywheel, crank, piston, canary | Crystal (ember glow) | Review |
+| 2 | Copper Cavern, 20 m | build_area2.py | area2.tscn, area2.glb, deposit2.glb | 24,799 / 4,418 | Work 4.0 s: water wheel, gears, bucket hoist, hook | Water | Review |
+
+Rebuild: `python3 art/source/build/build_area<N>.py` (room and scene), the same with `deposit` (ore face), then Godot import, `import_areas.py`, import again. Coloured light and depth haze are painted into vertex colour by `areakit.py`. Check with `check_areas.gd` and `area.gd` in art/source/review.
