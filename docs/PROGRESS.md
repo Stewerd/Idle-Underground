@@ -23,3 +23,4 @@ Coin prices use white on deep green when a purchase is available and red on pale
 
 ## Vertical mine stack
 All mines opens on unlock and on returning to a multi-shaft save. All nine local tests passed. Checked two, four and eight floors at 400×820 and 1280×800. The PC portrait benchmark with all eight floors visible averaged 164–167 FPS per zone on an RTX 4070 Ti. Physical phone performance remains unverified.
+The overview reserves space above the message strip for the deepest floor. Verified the 100 m arrival message in a 400×820 capture and reran all nine suites.

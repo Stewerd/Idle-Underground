@@ -42,6 +42,9 @@ func run() -> void:
 			var uv := world.camera.unproject_position(point)/Vector2(ui.vp.size)
 			check(uv.y > 0 and uv.y < 1 and world.floor_at(uv)==j,"projected floor hit")
 			check(is_equal_approx(world.rooms[j].position.y,world.floor_y(j)),"floor order")
+		if i > 0:
+			var edge := world.camera.unproject_position(Vector3(0,world.floor_y(i),0))
+			check(edge.y/ui.vp.size.y < 1.0-world.overview_inset,"deepest floor above messages")
 		if capture and i in [1,3,7]:
 			ui.notice = 0
 			ui.refresh()

@@ -225,6 +225,7 @@ func layout() -> void:
 	var fy := y+top
 	var fh := h-top-bottom-rail-(0.0 if wide else ph)
 	place(frame,x,fy,left,fh)
+	world.overview_inset = minf(0.22,(38.0 if wide else 28.0)/frame.size.y)
 	adjust_resolution()
 	place(zoom,x+left-111,fy+9,102,44)
 	place(end_lesson,x+10,fy+9,86,44)

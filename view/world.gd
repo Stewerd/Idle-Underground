@@ -4,6 +4,7 @@ const FLOOR_Y := -4.0
 # Uniform display spacing keeps each cutaway legible regardless of real depth.
 const SPACING := 4.65
 var deepest := 0
+var overview_inset := 0.0
 var surround: Node3D
 var strata: Array[Node3D] = []
 
@@ -310,6 +311,9 @@ func _process(delta: float) -> void:
 	elif target < 0:
 		var bottom := floor_y(deepest)-1.25
 		var top := 4.6
+		# Keep the deepest shaft above the status strip even as messages change.
+		if deepest > 0:
+			bottom -= (top-bottom)*overview_inset/(1.0-overview_inset)
 		center = (top+bottom)*0.5
 		width = maxf(11.0,ratio*(top-bottom))
 	var weight := 1.0 if delta == 0 else 1.0-exp(-7*delta)
