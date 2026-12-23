@@ -18,6 +18,7 @@ def mix(a, b, t):
 def mul(c, k): return tuple(min(1, max(0, v * k)) for v in c)
 
 
+GOLD, GOLD_LO = hexc("d3b45c"), hexc("a9984a")   # underground lights reach this turf, so it is tinted to match the sunlit meadow
 BED = dict(PAL, soil=hexc("7d5a45"), loam=hexc("a57352"), ochre_bed=hexc("bd9068"), sand=hexc("bfa68c"), violet=hexc("8e8488"),
            violet_lo=hexc("766c74"), dusk=hexc("655a60"), night=hexc("463f48"), bone=hexc("ffe9bd"), bone_lo=hexc("c4af92"),
            cyan=hexc("45e0e6"), cyan_hi=hexc("c4fffb"), mag=hexc("e052c8"), mag_hi=hexc("ffc2f2"), vio=hexc("8a63f2"), vio_hi=hexc("dccbff"), glyph=hexc("59d8c8"))
@@ -158,9 +159,9 @@ for x, y, L, a in ((-7.3, 1.75, .9, 74), (8.35, 2.05, .8, 100), (-3.6, -.9, .8, 
 # --- Turf, topsoil and roots --------------------------------------------------------------------------------------
 for x0, x1 in ((-WIDE, -4.98), (4.98, WIDE)):
     k = -1 if x0 < 0 else 1
-    R.grid(lambda u, v, x0=x0, x1=x1: (x0 + (x1 - x0) * u, 4.0, 1.5 - 9 * v), 16, 4, lambda c, n: mul(mix(PAL["grass"], PAL["grass_dark"], rnd.random()), 1 - .02 * max(0, abs(c.x) - 6)), label="turf")
+    R.grid(lambda u, v, x0=x0, x1=x1: (x0 + (x1 - x0) * u, 4.0, 1.5 - 9 * v), 16, 4, lambda c, n: mul(mix(GOLD, GOLD_LO, rnd.random()), 1 - .02 * max(0, abs(c.x) - 6)), label="turf")
     lips = [.15 + .08 * abs(math.sin(i * 1.9)) + rnd.uniform(-.03, .07) for i in range(49)]
-    R.grid(lambda u, v, x0=x0, x1=x1, L=lips: (x0 + (x1 - x0) * u, 4.0 - (0 if v == 1 else L[round(u * 48)]), 1.51 + (.03 if v < 1 else 0)), 48, 1, lambda c, n: mul(PAL["grass_dark"], rnd.uniform(.85, 1.1)), label="turf_lip")
+    R.grid(lambda u, v, x0=x0, x1=x1, L=lips: (x0 + (x1 - x0) * u, 4.0 - (0 if v == 1 else L[round(u * 48)]), 1.51 + (.03 if v < 1 else 0)), 48, 1, lambda c, n: mul(GOLD_LO, rnd.uniform(.85, 1.1)), label="turf_lip")
     for i in range(7):
         x = k * rnd.uniform(5.3, 15); L = rnd.uniform(.35, .85); y = 3.86; a = rnd.uniform(-.2, .2)
         if not free(x, y - L * .6): L *= .4

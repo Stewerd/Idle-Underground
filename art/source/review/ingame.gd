@@ -24,6 +24,12 @@ func _run() -> void:
 	if opt.has("life"):
 		for ap in s.world.find_children("*", "AnimationPlayer", true, false):
 			if ap.has_animation("Life"): ap.play("Life"); ap.seek(float(opt.life), true); ap.speed_scale = 1.0 if n_frames() > 0 else 0.0
+	if opt.has("stats"):
+		for i in 6: await process_frame
+		var v: SubViewport = s.world.get_viewport(); var K := Viewport
+		print("STATS draws=", v.get_render_info(K.RENDER_INFO_TYPE_VISIBLE, K.RENDER_INFO_DRAW_CALLS_IN_FRAME), " tris=", v.get_render_info(K.RENDER_INFO_TYPE_VISIBLE, K.RENDER_INFO_PRIMITIVES_IN_FRAME),
+			" shadow_draws=", v.get_render_info(K.RENDER_INFO_TYPE_SHADOW, K.RENDER_INFO_DRAW_CALLS_IN_FRAME), " shadow_tris=", v.get_render_info(K.RENDER_INFO_TYPE_SHADOW, K.RENDER_INFO_PRIMITIVES_IN_FRAME),
+			" lights=", s.world.find_children("*", "OmniLight3D", true, false).size())
 	var n := int(opt.get("frames", "0"))
 	if n == 0:
 		for i in int(float(opt.wait) * 30): s.world._process(1.0 / 30)
