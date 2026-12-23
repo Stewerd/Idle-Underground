@@ -111,3 +111,35 @@ Built by `build/build_miner_<tier>.py` on `build/crew.py` (parametric skeleton, 
 Both columns include `Haul`, the 20-triangle Rock lump used by Load and Unload. `build/crewglb.py` finishes each export: it drops triangles that no pose ever shows, then merges the least noticeable edges down to 4,000. The .blend files keep full detail. Clips (seconds): Idle 4, Mine 1.4, Walk 0.8, Run 0.6, Carry 0.8, Drill 2, Load 2.4, Unload 2.6, Operate 2, Celebrate 1.2, Discover 3 (once), Rest 5.
 
 Rebuild: run the build script, Godot import, `import_crew.py`, import again; `review/crew.sh` does the imports and renders a sheet. `review/check_crew.gd` checks nodes, bones, clips, loops, foot slide and the contact point.
+
+## Effects
+`art/runtime/fx/fx.tscn` plays every effect by name; one script per effect in `art/runtime/fx/effects`, on the shared base `effect.gd` (timing, pooling, colours per depth, particle, card, light and debris builders). Sprites come from one 512 atlas (`textures/fx_atlas.png`, built by `build/fx_textures.py`). No physics, no screen reads, no GPU particles. Draws and triangles are the peak added to the scene. Status "Review": checked in Godot 4.8 through the gameplay camera on software Vulkan, not on a phone.
+
+| Brief item | Effect | Seconds | Draws / triangles | Options (default) |
+|---|---|---|---|---|
+| Rock destruction | rock_break | 2.0 | 9 / 660 | floor (-.9), power (1) |
+| | rock_shatter | 2.9, bursts at 0.32 | 9 / 990 | floor, power, dir (-1) |
+| Mineral extraction | mineral_extract | 2.3 | 9 / 1,130 | count 3 to 6 (5), floor |
+| Mining sparks | strike | 0.7 | 5 / 120 | tier 0 to 2, crit |
+| | drill_sparks | until stop() | 5 / 210 | tier 0 or 1 |
+| Dust clouds | dust_puff | 1.0 | 2 / 32 | dir, size (1) |
+| | dust_cloud | 4.0 | 4 / 130 | dir (-1), power (1) |
+| Falling debris | debris_fall | 3.2 | 5 / 610 | amount 0 to 1 (.3), width (4), floor (-3.2) |
+| Resource collection | collect | 1.3 to 1.5 | 5 / 1,400 | to, count 1 to 8 (5) |
+| | sale_burst | 2.4 | 6 / 2,000 | amount 0 to 1 (.5), floor (-.58) |
+| Machinery operation | machine_steam, machine_smoke | until stop() | 3 / 94 | period, power, dir; tone, embers, power |
+| | machine_grind | until stop() | 6 / 598 | width, period, power |
+| | machine_heat | until stop() | 6 / 82 | size, power, flames, spit |
+| | machine_air | until stop() | 2 / 284 | dir, reach, width, power |
+| Equipment upgrades | upgrade_tool | 1.7, `peak` at 0.5 | 9 / 180 | tier 0 to 5 |
+| | upgrade_machine | 2.6, `swap` at 1.22 | 11 / 430 | size (2, 2.2), color, z (.7) |
+| Rare mineral discoveries | rare_find | 3.3 to 3.9 | 12 / 1,000 | kind 0 to 7 (depth), tier 0 to 2, to, floor |
+| Artifact discoveries | artifact_find | 4.0 | 11 / 1,400 | kind 0 to 4, to, floor |
+| New shaft unlocks | shaft_unlock | 4.0, `revealed` at 1.35 | 9 / 1,700 | none |
+| Crystal illumination | crystal_glow | until stop() | 4 / 30 | color, size (.8), rate, lean |
+| | crystal_wake | 2.0 to 2.6 | 6 / 440 | targets, color, speed (6.5) |
+| | crystal_charge, Sealed Cavern only | 3.0 | 6 / 440 | none |
+
+Effect meshes, all built with bpy, sources in `source/blend`: `fxchunks.glb` (debris, build_fxchunks.py), `fx_pieces.glb` (ore pieces and coin, build_fxpieces.py), `fx_gems.glb` (8 gems, 104 to 291 triangles), `fx_artifacts.glb` (5 artifacts, 748 to 872 triangles), `fx_barrier.glb` (16 slabs, 1,064 triangles). Mesh LODs are off for gems and artifacts so that their facets survive at phone size.
+
+Check: `review/check_fx.gd` (headless: every effect at every depth, restart, stop, pooling, budgets). View: `review/fx.sh id=<effect> out=/tmp/a.png` and `review/fx_machine.gd` for effects on a working machine.

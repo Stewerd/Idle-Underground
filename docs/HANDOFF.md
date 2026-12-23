@@ -83,3 +83,19 @@ miner_uncommon.glb (Trail Scout), miner_rare.glb (Blaster), miner_epic.glb (Stea
 - Drill needs a tool_drill_* scene under `Pickaxe`, as in the tools section, with the drill's own Work clip. The Pickaxe node moves to the back in Run, Carry, Load, Unload, Operate and Discover, so swap the drill for a pickaxe or hide it there.
 
 Exceptions to contract v1, please confirm or object: heights are 1.49 to 1.76 m, not 1.6 m. All five are at or under the 4,000 triangle actor budget. miner.glb is 4,017 with the new 20-triangle `Haul`. Mythic and Epic add the emissive `Crystal` material. Checked in the game view on a desktop software renderer, not on a phone.
+
+## Special effects (from art, branch development/art)
+All twelve effect types in the brief are ready, 23 effects in total, behind one node. Names, options, lengths and costs are in art/source/MANIFEST.md under "Effects". Nothing in view, core, data or tests was changed.
+
+Quick start: `git apply art/source/integration/fx_hookup.patch`, against gameplay 1bbe88b. It only touches view/world.gd, and the eight headless test suites pass with it. It adds the pickaxe strike (instead of atmosphere.strike), ore flying into the cart, dust where the cart stops, an occasional trickle from the ceiling, the pickaxe upgrade flash and the shaft opening when a new depth is bought. It also holds the Sealed Cavern's Discover clip until the slabs break.
+
+Using it yourself: add `fx.tscn` at the world origin, then
+- `fx.play("rare_find", at, depth, {"tier": 1})` for one-shots, `var steam = fx.run("machine_steam", at, depth)` for effects that last until `steam.stop()`. `at` is in world metres; the ore face is (2.9, -3.1, 0.35).
+- `fx.rich = false` before adding it halves the particles and drops the effect lights. `fx.warm([...])` at load avoids a hitch on first use; rare_find, artifact_find and shaft_unlock need it most.
+- Not in the patch, because gameplay decides when they happen: `sale_burst` at (0, 0.6, 1.2) on a manual sale, `mineral_extract`, `rock_shatter`, `rare_find`, `artifact_find`, `upgrade_machine`, and the crystal, drill and machine effects.
+- Swap a machine model on `upgrade_machine`'s `swap` signal and a tool on `upgrade_tool`'s `peak` signal. Effects are reused, so connect with CONNECT_ONE_SHOT.
+- `rare_find` and `artifact_find` fly to `to` (relative to `at`). Read `leave` and `arrive` from the returned node, to time the name label and the counter. Interface text fits above the find, from about y -1.2 up.
+- Machine effects sit on the machine markers: steam and smoke on `Smoke`, grind on `Ore`, heat on the furnace `Lamp`, air on `Air`.
+- `rock_shatter` bursts 0.32 s in: change the deposit then, behind the flash.
+
+Known limits: not tested on a phone. At silver and sealed, the ore face sits about 0.15 m further right, so add that to x if the sparks look early.

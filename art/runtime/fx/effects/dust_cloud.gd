@@ -11,16 +11,17 @@ var motes: CPUParticles3D
 func build() -> void:
 	length = 4.0
 	var puff := {"cells": 4, "dissolve": 1.0}; var grow := curve([Vector2(0, .3), Vector2(.2, .85), Vector2(1, 1.4)])
-	back = burst(22, 3.6, quad(Vector2.ONE * 1.15, sprite(Cell.PUFF, false, puff)), {"box": Vector3(.3, .22, .3), "spread": 7.0, "gravity": Vector3(0, .05, 0), "drag": Vector2(.3, .45), "size": Vector2(.6, 1.15), "grow": grow, "explosive": .85, "vary": .15})
-	front = burst(22, 3.4, quad(Vector2.ONE * .66, sprite(Cell.PUFF, false, puff)), {"box": Vector3(.3, .05, .15), "spread": 5.0, "gravity": Vector3(0, .02, 0), "drag": Vector2(.3, .45), "size": Vector2(.55, 1.1), "grow": grow, "explosive": .85, "vary": .15})
+	back = burst(20, 3.6, quad(Vector2.ONE * 1.45, sprite(Cell.PUFF, false, puff)), {"box": Vector3(.3, .22, .3), "spread": 7.0, "gravity": Vector3(0, .05, 0), "drag": Vector2(.3, .45), "size": Vector2(.6, 1.15), "grow": grow, "explosive": .85, "vary": .15})
+	front = burst(16, 3.4, quad(Vector2.ONE * .92, sprite(Cell.PUFF, false, puff)), {"box": Vector3(.3, .05, .15), "spread": 5.0, "gravity": Vector3(0, .02, 0), "drag": Vector2(.3, .45), "size": Vector2(.55, 1.1), "grow": grow, "explosive": .85, "vary": .15})
 	# Soft flat veils between the two banks tie the round puffs into one body.
-	haze = burst(9, 3.5, quad(Vector2(2.1, .95), sprite(Cell.DOT, false)), {"box": Vector3(.3, .08, .1), "spread": 3.0, "gravity": Vector3.ZERO, "drag": Vector2(.3, .45), "size": Vector2(.8, 1.2), "grow": grow, "explosive": .85, "vary": .15})
+	haze = burst(12, 3.5, quad(Vector2(2.6, 1.25), sprite(Cell.DOT, false)), {"box": Vector3(.3, .08, .1), "spread": 3.0, "gravity": Vector3.ZERO, "drag": Vector2(.3, .45), "size": Vector2(.8, 1.2), "grow": grow, "explosive": .85, "vary": .15})
 	motes = burst(18, 3.0, quad(Vector2.ONE * .06, sprite(Cell.DOT, true, {"power": 2.0})), {"box": Vector3(.4, .5, .5), "spread": 14.0, "gravity": Vector3(0, .04, 0), "drag": Vector2(.3, .5), "size": Vector2(.4, 1.0), "explosive": .6})
+	for b in [back, haze, front]: b.mesh.material.render_priority = 1      # after the rooms' own mist cards, whose edges would cut through it
 	back.position = Vector3(0, .5, -.8); haze.position = Vector3(0, .42, -.45); front.position = Vector3(0, .17, .95); motes.position = Vector3(0, .8, .3)
 
 func tint() -> void:
-	Stone.paint(back, depth, .85, .7); Stone.paint(front, depth, .85, .7); var d := Stone.lit_dust(depth)
-	haze.color_ramp = ramp([[0.0, Color(d, 0)], [.15, Color(d, .42)], [.6, Color(d, .3)], [1.0, Color(d, 0)]])
+	Stone.paint(back, depth, .72, .55); Stone.paint(front, depth, .62, .45); var d := Stone.lit_dust(depth)
+	haze.color_ramp = ramp([[0.0, Color(d, 0)], [.15, Color(d, .6)], [.6, Color(d, .42)], [1.0, Color(d, 0)]])
 	motes.color_ramp = ramp([[0.0, Color(glow_color(), 0)], [.2, Color(spark_color(), .9)], [.7, Color(glow_color(), .7)], [1.0, Color(glow_color(), 0)]])
 
 func begin(opts: Dictionary) -> void:
