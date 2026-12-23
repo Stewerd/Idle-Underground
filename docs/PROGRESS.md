@@ -17,3 +17,6 @@ Save isolation follow-up. The v4 client uses mine_v4_0 and mine_v4_1. It reads l
 
 ## Layer 1 art integration
 All eight local suites passed on Godot 4.8. Verified native 1276×745 mine pixels at 1920×1080 and 1080×1045 at 1080×2400. Desktop RTX 4070 Ti Vulkan portrait benchmark with mobile effects measured 164.6–166.1 FPS across eight areas, with per-area p95 up to 12.62 ms. This measures desktop rendering only. No phone available. Windows certificate store warning persists.
+
+## Price readability
+Coin prices use white on deep green when a purchase is available and red on pale rose otherwise. Status labels stay separate. Updated steel navigation, brass dividers and upgrade comparisons. All eight local suites passed. Layout checks cover exact balance, insufficient funds and spending. Inspected 400×820 and 1280×800 PC captures.

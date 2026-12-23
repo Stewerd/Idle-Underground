@@ -36,6 +36,18 @@ func run() -> void:
 			var shot := root.get_texture().get_image()
 			shot.save_png("res://tools/studio/"+prefix+str(i)+".png")
 	screen.show_tab(0)
+	var price := screen.actions[2]
+	verify(price.paid and price.price_color()=="b52030","unavailable price")
+	screen.m.wallet.add(screen.m.cost(0))
+	screen.refresh()
+	verify(price.price_color()=="ffffff" and screen.actions[3].price_color()=="b52030","exact balance and shortfall")
+	if capture:
+		await create_timer(0.9).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://tools/studio/"+prefix+"_prices.png")
+	screen.m.wallet.spend(screen.m.coins)
+	screen.refresh()
+	verify(price.price_color()=="b52030","price refresh after spending")
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_SPACE
