@@ -37,6 +37,8 @@ def haze(color, z0, z1, amount): HAZE.append((C3(color), z0, z1, amount))
 
 
 _ao = kit.bake_ao
+# Outer front faces end in the rock colours of surround.glb, so no seam shows at x = +-5. Values from build_shaft.py.
+EDGE = [hexc(h) for h in ("655a60", "766c74", "766c74", "8e8488", "bd9068", "8e8488", "766c74", "a57352", "7d5a45")]
 def bake(objs):
     """Corner AO, then painted light: coloured pools from LIGHTS and depth haze go into vertex colour, so mood costs no draw time."""
     _ao(objs); inv = C.inverted()
@@ -53,6 +55,8 @@ def bake(objs):
                     acc += c * (pw * (.3 + .7 * max(0, n.dot(v) / max(d, 1e-4))) / (1 + (d / r) ** 2 * 2.2) * (1 - d / (r * 3.2)))
                 k = [col[li].color[i] * acc[i] for i in range(3)]
                 for h, z0, z1, a in HAZE: k = mixc(k, h, a * smooth(z0, z1, w.z))
+                if w.z > 1.25 and abs(w.x) > 4.55 and abs(w.x) < 5.02 and -.01 <= w.y <= 4.01 and n.z > .5:
+                    k = mixc(k, [v * .84 for v in EDGE[min(8, int(w.y / 4 * 9))]], smooth(4.6, 4.98, abs(w.x)))
                 m = max(k); s = 1 if m <= 1 else 1 / m
                 col[li].color = (*[min(1, max(0, x * s * .6 + min(1, x) * .4)) if m > 1 else max(0, x) for x in k], 1)
 kit.bake_ao = bake
