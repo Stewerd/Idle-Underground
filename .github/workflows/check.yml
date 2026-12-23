@@ -33,10 +33,12 @@ jobs:
           /tmp/Godot_v4.8-stable_linux.x86_64 --headless --export-release "Windows Desktop" ../build/IdleUnderground.exe
           test -s ../build/IdleUnderground.exe
           test -s ../build/IdleUnderground.pck
+          mkdir -p "$RUNNER_TEMP/playtest"
+          cp ../build/IdleUnderground.{exe,pck} "$RUNNER_TEMP/playtest/"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/development/gameplay'
         with:
           name: IdleUnderground-Windows-x64
-          path: ../build/
+          path: ${{ runner.temp }}/playtest/
           if-no-files-found: error
           retention-days: 14
