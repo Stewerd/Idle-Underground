@@ -63,9 +63,11 @@ The world now reaches x ±20 at ground level for wide PC windows. Checked at 800
 - Storage: scale `LoadPile` in Y to show how full it is. Its pivot is at the pile's base and no clip touches it. Partial fill has not been reviewed.
 - Excavators face +X. `Move` turns the tracks in place: travel at 0.196 m/s for the shovel and 0.273 m/s for the borer, or scale playback. While digging the shovel swings its bucket about 1.2 m toward the camera, so keep that space clear.
 - Tools: on the miner, set the `Pickaxe` node's mesh to null and add the tool scene as its child with an identity transform. Both pickaxes keep the rusty pickaxe's tip, so the 0.60 s contact stands.
-- Drills need the `Drill` clip, which all six miners have. Play the drill's own `Work` clip together with it.
+- Drills: play the miner's `Drill` clip together with the drill's own `Work` clip. Hide the drill in clips where the `Pickaxe` node moves to the back.
+- Upgraded carts and elevators: load cart2.glb or cart3.glb in place of cart.glb, and lift2.glb or lift3.glb in place of lift.glb. Origins, clip names and lengths, `Load`, `Cable` and `LoadPile` match, so no other change is needed. With cart3 and lift3 swapped in, tests/art.gd and tests/detail.gd pass and load<N>.glb still fits. Roll covers 1.068 m on all three carts.
+- Moving parts of most machines are joints of one skinned mesh, so expect a Skeleton3D under the root. find_child still finds every marker.
 
-Exceptions to contract v1, please confirm or object: machines are 5.8k to 10.4k triangles, over the 4k actor budget, and 7 to 29 surfaces each. Showing the active shaft's machines only is advised on phones. No frame rate was measured on a device. `Crystal` and `Crystal2` are emissive, as in the areas.
+Exceptions to contract v1, please confirm or object: machines are 5.8k to 10.4k triangles and the upgraded carts and elevators 6.4k to 7.3k, over the 4k actor budget. Each has 4 to 12 surfaces. Showing the active shaft's machines only is advised on phones. No frame rate was measured on a device. `Crystal` and `Crystal2` are emissive, as in the areas.
 
 ## Five new miners (from art, branch development/art)
 miner_uncommon.glb (Trail Scout), miner_rare.glb (Blaster), miner_epic.glb (Steam Engineer), miner_legendary.glb (Old Foreman) and miner_mythic.glb (Crystal Warden) are ready. Sizes and budgets are in art/source/MANIFEST.md. Every view, core, data and tests file is unchanged. The game does not load the new miners yet; which worker uses which model is gameplay's choice.
