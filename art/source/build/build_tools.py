@@ -119,7 +119,7 @@ def about(axis, turns): return lambda t: dict(rot=[math.degrees(a) for a in Matr
 
 def drill_mechanical():
     """Clockwork drill: spring drum, open bevel gears and a flywheel on an ash stock."""
-    B = Node("Tool"); axis = at(BIT_H, 0); N = Node("Bit", at(BIT_H, .33), B); F = Node("Flywheel", at(BIT_H + .02, .10, .085), B); G = Node("Gear", at(BIT_H, .295), B)
+    B = Node("Tool"); axis = at(BIT_H, 0); N = Node("Bit", at(BIT_H, .33), B); F = Node("Flywheel", at(BIT_H + .02, .262, .092), B); G = Node("Gear", at(BIT_H, .295), B)
     rear_grip(B, "timber_old", .05); side_handle(B, .27, .055, .1, "leather")
     stations(B, ((-.075, .030, .026, BIT_H - .005, 0), (-.06, .044, .036, BIT_H - .005, 0), (.02, .046, .038, BIT_H, 0), (.05, .040, .034, BIT_H, 0)), tint="ochre", mat="Timber", strip="beam", power=3)
     stations(B, ((-.092, .038, .032, BIT_H - .005, 0), (-.075, .050, .042, BIT_H - .005, 0), (-.062, .050, .042, BIT_H - .005, 0)), tint="copper", power=3)
@@ -130,12 +130,12 @@ def drill_mechanical():
     for a in (35, 145, 215, 325):      # tie bars to the front bearing ring
         d = FRONT * math.cos(math.radians(a)) + W_ * math.sin(math.radians(a)); B.rod(axis + ARM_D * .195 + d * .058, axis + ARM_D * .345 + d * .050, .008, 5, tint="iron")
     stations(B, ((.325, .058, .058, BIT_H, 0), (.33, .062, .062, BIT_H, 0), (.352, .062, .062, BIT_H, 0), (.358, .040, .040, BIT_H, 0)), tint="iron", n=12)
-    B.rod(at(BIT_H + .02, .10, .05), at(BIT_H + .02, .10, .10), .014, 6, tint="iron_dark")
+    B.rod(at(BIT_H + .02, .262, .0), at(BIT_H + .02, .262, .105), .014, 6, tint="iron_dark")
     q = Vector((0, 1, 0)).rotation_difference(W_)
     def wheel(m):
-        m.ring(.105, .022, .022, (0, 0, 0), 14, tint="mint", strip="plate"); m.cyl(.026, .045, (0, 0, 0), n=8, tint="brass")
-        for i in range(5): m.box((.085, .012, .016), (math.cos(TAU * i / 5) * .052, 0, math.sin(TAU * i / 5) * .052), "Iron", "steel", "mint_dark", r=(0, -72 * i, 0), bevel=0)
-        m.cyl(.013, .05, (.082, .03, 0), n=6, mat="Timber", strip="beam", tint="red")
+        m.ring(.080, .020, .018, (0, 0, 0), 14, tint="mint", strip="plate"); m.cyl(.026, .045, (0, 0, 0), n=8, tint="brass")
+        for i in range(5): m.box((.060, .012, .014), (math.cos(TAU * i / 5) * .040, 0, math.sin(TAU * i / 5) * .040), "Iron", "steel", "mint_dark", r=(0, -72 * i, 0), bevel=0)
+        m.cyl(.012, .045, (.062, .03, 0), n=6, mat="Timber", strip="beam", tint="red")
     F._oriented(q, F.pivot, wheel)
     G._oriented(Vector((0, 1, 0)).rotation_difference(ARM_D), G.pivot, lambda m: m.gear(.052, .024, (0, 0, 0), 9, "brass", r=(0, 0, 0)))
     bit(N, .345, .72, .042, 3.2, "iron", "steel")

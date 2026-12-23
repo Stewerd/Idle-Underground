@@ -2,7 +2,7 @@
 # Checks materials, bounds, floor contact, markers, clips, track targets, loop closure, and that Idle resets every part Work moves.
 extends SceneTree
 # Largest box each family sweeps while its clips play. The steam shovel swings its bucket toward the camera to dump.
-const LIMIT := {"conveyor": Vector3(2.12, 1.45, .95), "storage": Vector3(2.05, 2.3, 1.3), "crusher": Vector3(2.05, 2.35, 1.25), "refinery": Vector3(2.45, 2.65, 1.25), "vent": Vector3(2.3, 2.5, 1.25), "excavator": Vector3(3.2, 2.6, 2.5)}
+const LIMIT := {"conveyor": Vector3(2.12, 1.45, .95), "storage": Vector3(2.05, 2.3, 1.3), "crusher": Vector3(2.05, 2.35, 1.25), "refinery": Vector3(2.45, 2.65, 1.25), "vent": Vector3(2.3, 2.5, 1.25), "cart": Vector3(1.5, 1.12, .95), "lift": Vector3(1.52, 1.52, 1.45), "excavator": Vector3(3.2, 2.6, 2.5)}
 var bad := 0
 func need(ok: bool, what: String) -> void:
 	if not ok: bad += 1; push_error(what); print("  BAD ", what)
@@ -14,6 +14,21 @@ func _bounds(n: Node3D) -> AABB:
 	var box := AABB(); var first := true
 	for m in n.find_children("*", "MeshInstance3D", true, false):
 		if not m.is_visible_in_tree() or m.global_transform.basis.get_scale().x < .05: continue
+		var sk: Skeleton3D = m.get_node_or_null(m.skeleton) as Skeleton3D if m.skin else null
+		if sk:      # rigid skinning: every vertex follows one joint
+			var pose: Array = []
+			for i in m.skin.get_bind_count():
+				var b: int = m.skin.get_bind_bone(i); b = b if b >= 0 else sk.find_bone(m.skin.get_bind_name(i))
+				pose.append(sk.global_transform * sk.get_bone_global_pose(b) * m.skin.get_bind_pose(i))
+			for s in m.mesh.get_surface_count():
+				var a: Array = m.mesh.surface_get_arrays(s); var step: int = a[Mesh.ARRAY_BONES].size() / a[Mesh.ARRAY_VERTEX].size()
+				for i in a[Mesh.ARRAY_VERTEX].size():
+					var t: Transform3D = pose[a[Mesh.ARRAY_BONES][i * step]]
+					if t.basis.get_scale().x < .05: continue
+					var v: Vector3 = t * a[Mesh.ARRAY_VERTEX][i]
+					if first: box = AABB(v, Vector3.ZERO); first = false
+					else: box = box.expand(v)
+			continue
 		for s in m.mesh.get_surface_count():
 			for v in m.global_transform * (m.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 				if first: box = AABB(v, Vector3.ZERO); first = false
@@ -22,7 +37,7 @@ func _bounds(n: Node3D) -> AABB:
 
 func _run() -> void:
 	for f in DirAccess.get_files_at("res://art/runtime"):
-		if f.ends_with(".glb") and (f.begins_with("machine_") or f.begins_with("tool_")): _check(f.get_basename())
+		if f.ends_with(".glb") and (f.begins_with("machine_") or f.begins_with("tool_") or f.get_basename() in ["cart2", "cart3", "lift2", "lift3"]): _check(f.get_basename())
 	print("PASS machines" if bad == 0 else "FAIL machines %d" % bad); quit(int(bad > 0))
 
 func _check(id: String) -> void:
@@ -41,15 +56,16 @@ func _check(id: String) -> void:
 				moved[c][str(an.track_get_path(t)) + ":" + str(an.track_get_type(t))] = 1
 				need(ap.get_node(ap.root_node).get_node_or_null(NodePath(an.track_get_path(t).get_concatenated_names())) != null, "%s track %s" % [id, an.track_get_path(t)])
 		for c in clips:
-			for k in moved.get("Work", {}): need(moved[c].has(k), "%s: %s does not reset %s" % [id, c, k])
+			for k in moved.get("Roll" if "Roll" in clips else ("Travel" if "Travel" in clips else "Work"), {}): need(moved[c].has(k), "%s: %s does not reset %s" % [id, c, k])
 	var box := _bounds(n)
 	for ap in n.find_children("*", "AnimationPlayer", true, false):
 		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		for c in clips:
 			ap.play(c); var low := 9.0
 			for i in 8: ap.seek(ap.current_animation_length * i / 8.0, true); var b := _bounds(n); low = minf(low, b.position.y); box = b if c == clips[0] and i == 0 else box.merge(b)
-			need(low > -.03 or id.begins_with("tool_"), "%s %s goes below the floor: %.3f" % [id, c, low])
-	need(clips.is_empty() if id.contains("pickaxe") else ("Idle" in clips and "Work" in clips), "%s clips %s" % [id, clips])
+			need(low > (-.13 if id.begins_with("lift") else -.03) or id.begins_with("tool_"), "%s %s goes below the floor: %.3f" % [id, c, low])
+	var run: String = {"cart": "Roll", "lift": "Travel"}.get(id.substr(0, 4), "Work")
+	need(clips.is_empty() if id.contains("pickaxe") else ("Idle" in clips and run in clips), "%s clips %s" % [id, clips])
 	if not tool:
 		var lim: Vector3 = LIMIT[id.trim_prefix("machine_").rstrip("0123456789")]
 		need(box.size.x <= lim.x and box.size.y <= lim.y and box.size.z <= lim.z, "%s size %s" % [id, box.size])

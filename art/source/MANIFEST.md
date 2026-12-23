@@ -6,7 +6,7 @@ Kit 1: surface headquarters and first shaft. Units are metres. Bounds are rest p
 | Surface headquarters | build/build_hq.py, blend/hq.blend | hq.glb | 10.0 × 4.1 × 3.1 | 19,379 | Refine 4.0 s | Timber, Iron, Ore, Lamp, Rock, Paint | Review |
 | Abandoned Tunnel shaft | build/build_shaft.py, build/cavern.py, blend/shaft.blend | shaft.glb | 10.0 × 4.07 × 3.0, cavern node `Vista` reaches back to z −5 | 19,221 / 7 | none | Timber, Iron, Rock, Ore, Lamp, Paint | Review |
 | Stone deposit, depth index 0 | build/build_shaft.py (`deposit` argument), blend/deposit0.blend | deposit0.glb | about 1.8 × 1.7 × 1.6 at x 3.6 | 1,112 / 2 | none | Rock, Ore | Review |
-| First miner (Common) | build/build_miner.py, blend/miner.blend | miner.glb | 1.59 tall | 3,997 / 5 with pickaxe | Idle 4.0, Mine 1.4, Walk 0.8, Carry 0.8, Celebrate 1.2 s | Timber, Iron, Lamp | Review |
+| First miner (Common) | build/build_miner.py, blend/miner.blend | miner.glb | 1.59 tall | 4,017 / 6 with pickaxe and `Haul` | Idle 4.0, Mine 1.4, Walk 0.8, Carry 0.8, Celebrate 1.2 s, plus the seven shared clips listed under Miners | Timber, Iron, Lamp | Review |
 | Rusty pickaxe | build/build_miner.py | miner.glb, node `Pickaxe` on `Hand.R` | in miner | in miner | none | Timber, Iron | Review |
 | Mining cart | build/build_cart.py, blend/cart.blend | cart.glb | 1.26 × 1.01 × 0.91 | 3,920 / 8 | Idle 2.0, Roll 1.0 s | shared set | Review |
 | Elevator cage | build/build_lift.py, blend/lift.blend | lift.glb | 1.48 × 1.48 × 1.39 | 3,678 / 9 | Idle 3.0, Travel 2.0 s | shared set | Review |
@@ -63,17 +63,28 @@ Upgradeable machines, built by `build/build_<family>.py [tier]` on `build/machin
 | storage1 | Patched timber bin, rope gate | 1.78 x 1.76 x 1.16 | 6,916 / 11 | Idle 3, Work 4.5 | Ore, Load, Lamp | none |
 | storage2 | Steel hopper on legs, clamshell gate | 1.73 x 2.12 x 1.04 | 7,596 / 12 | Idle 3, Work 5 | Ore, Load, Lamp, Lamp2 | none |
 | storage3 | Vault silo, lock wheel, iris door | 1.71 x 2.27 x 1.24 | 10,436 / 10 | Idle 3, Work 5.5 | Ore, Load, Lamp, Lamp2 | Crystal, Crystal2 |
-| crusher1 | Stamp mill with camshaft | 2.01 x 2.06 x 1.05, sweep to 2.31 high | 7,258 / 18 | Idle 2, Work 2 | Ore, Load, Lamp | none |
-| crusher2 | Steam jaw crusher | 2.00 x 2.17 x 1.11 | 5,854 / 19 | Idle 2, Work 4 | Ore, Load, Lamp, Smoke | Crystal |
-| crusher3 | Heated twin toothed rollers | 2.00 x 2.15 x 1.05 | 8,270 / 24 | Idle 2, Work 4 | Ore, Load, Lamp, Smoke, Smoke2 | Crystal |
-| refinery1 | Brick kiln, bellows, tilting ladle | 1.99 x 2.11 x 1.15 | 6,004 / 25 | Idle 2, Work 6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
-| refinery2 | Tilting converter, casting table | 2.00 x 2.23 x 1.17 | 6,653 / 20 | Idle 2, Work 6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
-| refinery3 | Glowing tower, columns, bar press | 2.36 x 2.57 x 1.13 | 9,044 / 24 | Idle 4, Work 4 | Ore, Load, Lamp to Lamp3, Smoke, Smoke2 | Crystal, Crystal2 |
-| vent1 | Leather bellows, walking beam | 2.02 x 2.44 x 1.17, sweep to 2.26 wide | 6,090 / 23 | Idle 4, Work 3 | Air, Lamp | none |
-| vent2 | Belt-driven blower, steam engine | 2.00 x 2.44 x 1.05, sweep to 2.20 wide | 5,757 / 20 | Idle 3, Work 2 | Air, Lamp, Smoke | Crystal |
-| vent3 | Twin turbine with louvres | 1.86 x 2.41 x 1.02 | 7,624 / 15 | Idle 4, Work 4 | Air, Lamp, Lamp2 | Crystal |
-| excavator1 | Crawler steam shovel | 2.97 x 2.33 x 1.31, sweep 3.18 x 2.53 x 2.45 | 8,450 / 29 | Idle 4, Work 5.2, Move 0.8 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
-| excavator2 | Spiral-cone tunnel borer | 2.97 x 2.29 x 1.43, sweep 3.03 x 2.50 | 10,342 / 25 | Idle 4, Work 4, Move 0.6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+| crusher1 | Stamp mill with camshaft | 2.01 x 2.06 x 1.05, sweep to 2.31 high | 7,258 / 5 | Idle 2, Work 2 | Ore, Load, Lamp | none |
+| crusher2 | Steam jaw crusher | 2.00 x 2.17 x 1.11 | 5,854 / 6 | Idle 2, Work 4 | Ore, Load, Lamp, Smoke | Crystal |
+| crusher3 | Heated twin toothed rollers | 2.00 x 2.15 x 1.05 | 8,270 / 5 | Idle 2, Work 4 | Ore, Load, Lamp, Smoke, Smoke2 | Crystal |
+| refinery1 | Brick kiln, bellows, tilting ladle | 1.99 x 2.11 x 1.15 | 6,004 / 6 | Idle 2, Work 6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+| refinery2 | Tilting converter, casting table | 2.00 x 2.23 x 1.17 | 6,653 / 6 | Idle 2, Work 6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+| refinery3 | Glowing tower, columns, bar press | 2.36 x 2.57 x 1.13 | 9,044 / 7 | Idle 4, Work 4 | Ore, Load, Lamp to Lamp3, Smoke, Smoke2 | Crystal, Crystal2 |
+| vent1 | Leather bellows, walking beam | 2.02 x 2.44 x 1.17, sweep to 2.26 wide | 6,090 / 4 | Idle 4, Work 3 | Air, Lamp | none |
+| vent2 | Belt-driven blower, steam engine | 2.00 x 2.44 x 1.05, sweep to 2.20 wide | 5,757 / 4 | Idle 3, Work 2 | Air, Lamp, Smoke | Crystal |
+| vent3 | Twin turbine with louvres | 1.86 x 2.41 x 1.02 | 7,624 / 4 | Idle 4, Work 4 | Air, Lamp, Lamp2 | Crystal |
+| excavator1 | Crawler steam shovel | 2.97 x 2.33 x 1.31, sweep 3.18 x 2.53 x 2.45 | 8,450 / 6 | Idle 4, Work 5.2, Move 0.8 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+| excavator2 | Spiral-cone tunnel borer | 2.97 x 2.29 x 1.43, sweep 3.03 x 2.50 | 10,342 / 5 | Idle 4, Work 4, Move 0.6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+
+Upgraded carts and elevators, drop-in replacements for cart.glb and lift.glb with the same origin, clips, clip lengths and load spot. Built by `build/build_cart_upgrades.py [2|3]` and `build/build_lift_upgrades.py [2|3]`.
+
+| Asset (`art/runtime`) | Design | Size without load | Triangles / surfaces | Clips (s) | Markers | Extra materials |
+|---|---|---|---|---|---|---|
+| cart2.glb | Sprung steel tipper, swinging bell | 1.28 x 0.99 x 0.90 | 7,336 / 5 | Idle 2, Roll 1 | Load, Lamp | none |
+| cart3.glb | Self-propelled steam cart, linked wheels | 1.32 x 1.00 x 0.91 | 7,146 / 6 | Idle 2, Roll 1 | Load, Lamp, Lamp2, Smoke | Crystal |
+| lift2.glb | Geared steel cage, floor dial, chain wheels | 1.48 x 1.49 x 1.40 | 6,514 / 5 | Idle 3, Travel 2 | Load, Cable, Lamp | none |
+| lift3.glb | Brass express, lit dome, crystal regulator | 1.49 x 1.48 x 1.38 | 6,438 / 7 | Idle 3, Travel 2 | Load, Cable, Lamp | Crystal, Paint |
+
+Crushers, refineries, vents, excavators and the two carts are merged by `build/lighten.py` after their build script: one skinned mesh with a rigid joint per moving part, one surface per material. This cut them from 11 to 29 surfaces down to 4 to 7 with no visible change. The .blend files keep the separate parts.
 
 Hand tools, built by `build/build_tools.py [name]`. Authored in the first miner's rest space so they drop into its `Pickaxe` node.
 
@@ -81,7 +92,22 @@ Hand tools, built by `build/build_tools.py [name]`. Authored in the first miner'
 |---|---|---|---|---|
 | pickaxe_iron | 596 / 2 | none | none | Checked in the first miner's Idle and Mine |
 | pickaxe_steel | 800 / 3 | none | Crystal (teal) | Checked in Idle, Mine and Celebrate |
-| drill_mechanical | 1,512 / 6 | Idle 0.8, Work 0.8 | none | Attaches correctly; needs a miner `Drill` clip |
-| drill_industrial | 1,794 / 6 | Idle 0.8, Work 0.8 | Crystal | Attaches correctly; needs a miner `Drill` clip |
+| drill_mechanical | 1,512 / 6 | Idle 0.8, Work 0.8 | none | Checked in `Drill` with all six miners |
+| drill_industrial | 1,794 / 6 | Idle 0.8, Work 0.8 | Crystal | Checked in `Drill` with the five new miners |
 
-Rebuild: run the build script, Godot import, `import_machines.py`, import again. `review/check_machines.gd` checks materials, markers, clips, floor contact and moving bounds; `review/machine.gd` renders any machine or tool in the game view.
+Rebuild: run the build script, then `lighten.py` for the families above, Godot import, `import_machines.py`, import again. `review/check_machines.gd` checks materials, markers, clips, floor contact and moving bounds; `review/machine.gd` renders any machine or tool in the game view.
+
+## Miners, Uncommon to Mythic
+Built by `build/build_miner_<tier>.py` on `build/crew.py` (parametric skeleton, body builders, shared clips, cloth and hair physics, export). Source `blend/miner_<tier>.blend`, export `miner_<tier>.glb`. Status Review: checked in Godot through the gameplay camera on software Vulkan, not on a phone or wired to gameplay.
+
+| Tier | Character | Height | Triangles, all parts | Surfaces | Materials | Own clips |
+|---|---|---|---|---|---|---|
+| uncommon | Trail Scout | 1.49 m | 3,789 | 6 | Timber, Iron, Lamp | Idle, Celebrate, Rest |
+| rare | Blaster | 1.59 m | 3,758 | 6 | Timber, Iron, Lamp | Idle, Celebrate, Rest |
+| epic | Steam Engineer | 1.71 m | 4,000 | 7 | Timber, Iron, Lamp, Crystal | Idle, Celebrate, Discover, Rest |
+| legendary | Old Foreman | 1.75 m | 4,000 | 6 | Timber, Iron, Lamp | Idle, Unload, Celebrate, Rest |
+| mythic | Crystal Warden | 1.76 m | 4,000 | 7 | Timber, Iron, Crystal | Idle, Celebrate, Rest |
+
+Both columns include `Haul`, the 20-triangle Rock lump used by Load and Unload. `build/crewglb.py` finishes each export: it drops triangles that no pose ever shows, then merges the least noticeable edges down to 4,000. The .blend files keep full detail. Clips (seconds): Idle 4, Mine 1.4, Walk 0.8, Run 0.6, Carry 0.8, Drill 2, Load 2.4, Unload 2.6, Operate 2, Celebrate 1.2, Discover 3 (once), Rest 5.
+
+Rebuild: run the build script, Godot import, `import_crew.py`, import again; `review/crew.sh` does the imports and renders a sheet. `review/check_crew.gd` checks nodes, bones, clips, loops, foot slide and the contact point.
