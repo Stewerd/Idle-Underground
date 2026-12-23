@@ -1,0 +1,2 @@
+# Division of work
+Gameplay owns project configuration, scripts, tests, UX, temporary geometry and docs. Claude owns art/source and art/runtime, including import sidecars. Do not change the other owner's files without a coordinated note in docs/HANDOFF.md. Keep .blend work outside Godot imports using art/source/.gdignore. No private keys, credentials, local saves or generated caches. Work on topic branches. Test, update progress and handoff, then commit each milestone. Stop at 100 m. Require approval before Layer 2.

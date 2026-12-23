@@ -1,0 +1,31 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+[ext_resource type="Script" path="res://data/tuning.gd" id="1"]
+[resource]
+script = ExtResource("1")
+prices = PackedInt64Array(20, 30, 40, 55, 70)
+rates = PackedInt32Array(1, 1, 3, 2, 1)
+values = PackedInt64Array(2, 5, 12, 26, 58, 130, 320, 850)
+depths = PackedInt32Array(5, 10, 20, 35, 50, 65, 80, 100)
+permits = PackedInt64Array(0, 120, 800, 3400, 15000, 65000, 270000, 1000000)
+minerals = PackedStringArray("Stone", "Coal", "Copper", "Iron", "Silver", "Gold", "Artifacts", "Mysterious Crystal")
+locations = PackedStringArray("Abandoned Tunnel", "Coal Deposit", "Copper Cavern", "Iron Veins", "Silver Chamber", "Golden Cavern", "Ancient Excavation", "Sealed Cavern")
+quota = PackedInt32Array(20, 50, 100, 200, 400, 800, 1500, 100)
+storage = 200
+offline_limit = 28800
+max_level = 8
+
+style_prices = PackedInt64Array(0, 150, 450, 1250)
+
+track_prices = PackedInt32Array(36, 24, 32, 42, 55, 85)
+track_caps = PackedInt32Array(5, 4, 5, 5, 5, 3)
+track_steps = PackedInt32Array(1, 2, 2, 2, 2, 3)
+floor_cost = PackedInt32Array(1, 3, 10, 28, 75, 190, 510, 1600)
+specialties = PackedStringArray("Stone splitter", "Coal chute", "Copper smelter", "Iron winch", "Silver drill", "Gold sluice", "Survey team", "Prism cutter")
+specialty_stat = PackedInt32Array(1, 2, 4, 3, 1, 4, 0, 1)
+orders = PackedInt32Array(25, 100, 350, 1000, 3000)
+payouts = PackedInt32Array(10, 35, 100, 250, 650)
+finds = PackedStringArray("Fossil fern", "Coal imprint", "Copper scarab", "Iron compass", "Silver fox", "Sun medallion", "Royal tablet", "Prism shard")
+survey_cost = 30
+survey_reward = 40
+survey_tries = 3
+standby_capacity = 1
