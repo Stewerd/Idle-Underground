@@ -3,7 +3,7 @@ import glob, os, re
 from pathlib import Path
 
 RT = Path(__file__).resolve().parents[2] / "runtime"
-CLIPS = {"hq": ["Refine"], "miner": ["Idle", "Mine", "Walk", "Carry", "Celebrate"], "cart": ["Idle", "Roll"], "lift": ["Idle", "Travel"]}
+CLIPS = {"hq": ["Refine"], "miner": ["Idle", "Mine", "Walk", "Carry", "Celebrate"], "cart": ["Idle", "Roll"], "lift": ["Idle", "Travel"], "life": ["Life"], "wilds": ["Life"]}
 
 
 def put(text, key, value):

@@ -10,3 +10,5 @@ Run tests/art.gd headless for kit validation. Use --resolution 780x540 --script 
 Run tests/layout.gd with --resolution 1280x800 and --resolution 400x820. Append -- --shots to capture all seven menu states graphically. Test window resize, F11, number keys, scrolling over the world versus menus and save recovery across restarts. Unzip the Windows artifact before launching.
 
 Run tests/detail.gd for first shift, outfit prices, ownership, v3 migration and corruption rejection. With an audio device, add -- --voice --shots and confirm narration starts, ends and sounds clear. Check silent fallback, Skip, Settings replay and Z. Verify phone thermal performance before release.
+
+Run Godot with --resolution 1080x2400 --script tests/portrait.gd for a desktop mobile-effects comparison. It measures 120 frames per area after warmup. Test a real device separately for frame pacing during travel, hot and cold startup, memory pressure, touch, and sustained temperature. Check the 100 m discovery once, then re-enter after saving and confirm Work continues with the door shut.

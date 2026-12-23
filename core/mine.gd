@@ -45,6 +45,7 @@ var style := 0
 var owned := 1
 var narration := false
 var coached := false
+var seal_seen := false
 
 func equip(index: int) -> bool:
 	if index < 0 or index >= CFG.style_prices.size():
@@ -133,7 +134,7 @@ func resume(now: int) -> int:
 	return earned
 
 func snapshot() -> Dictionary:
-	return {"v":4, "style":style, "owned":owned, "narration":narration, "coached":coached, "career":career.snapshot(), "levels":levels, "bins":bins.duplicate(true), "wallet":wallet.snapshot(), "stamp":stamp, "sound":sound, "haptic":haptic, "zone":zone, "deepest":deepest, "refined":refined}
+	return {"v":4, "seal_seen":seal_seen, "style":style, "owned":owned, "narration":narration, "coached":coached, "career":career.snapshot(), "levels":levels, "bins":bins.duplicate(true), "wallet":wallet.snapshot(), "stamp":stamp, "sound":sound, "haptic":haptic, "zone":zone, "deepest":deepest, "refined":refined}
 
 func restore(d: Dictionary) -> bool:
 	if d.get("v") == 1:
@@ -158,6 +159,9 @@ func restore(d: Dictionary) -> bool:
 		d.owned = 1
 		d.narration = false
 		d.coached = true
+	if not d.has("seal_seen"):
+		d = d.duplicate(true)
+		d.seal_seen = false
 	var template := snapshot()
 	for key in template:
 		if typeof(d.get(key)) != typeof(template[key]):
@@ -196,5 +200,6 @@ func restore(d: Dictionary) -> bool:
 	owned = d.owned
 	narration = d.narration
 	coached = d.coached
+	seal_seen = d.seal_seen
 	haptic = d.haptic
 	return true

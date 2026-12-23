@@ -31,7 +31,7 @@ func run() -> void:
 	await process_frame
 	if DisplayServer.get_name() != "headless":
 		var pixels := ui.frame.size*Vector2(root.size)/ui.size
-		check(Vector2(ui.vp.size).x >= pixels.x-1 or ui.render_scale < 1.0,"physical resolution")
+		check(ui.vp.size == Vector2i(pixels.round()),"physical resolution")
 	check(ui.coach.step==0 and ui.guide.visible,"first hint")
 	if "--shots" in args:
 		await create_timer(1.0).timeout

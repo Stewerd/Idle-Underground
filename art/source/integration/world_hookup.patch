@@ -1,0 +1,64 @@
+--- a/view/world.gd
++++ b/view/world.gd
+@@ -14,6 +14,8 @@
+ 	"cart": preload("res://art/runtime/cart.glb"),
+ 	"lift": preload("res://art/runtime/lift.glb")
+ }
++const ATMOSPHERE := preload("res://art/runtime/atmosphere/atmosphere.tscn")
++var atmosphere: Node3D
+ var miner: Node3D
+ var cart: Node3D
+ var lift: Node3D
+@@ -100,25 +102,9 @@
+ 	camera.keep_aspect = Camera3D.KEEP_WIDTH
+ 	camera.rotation = Vector3(-0.15,0.06,0)
+ 	camera.position = Vector3(0,-0.5,0) + camera.basis.z * 23
+-	var env := Environment.new()
+-	env.background_mode = Environment.BG_COLOR
+-	env.background_color = Color("a4dada")
+-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+-	env.ambient_light_color = Color("e1eaff")
+-	env.ambient_light_energy = 0.67
+-	camera.environment = env
+-	var sun := DirectionalLight3D.new()
+-	sun.rotation_degrees = Vector3(-47,-33,0)
+-	sun.light_color = Color("ffebce")
+-	sun.light_energy = 1.32
+-	sun.light_cull_mask = 1
+-	add_child(sun)
+-	var fill := DirectionalLight3D.new()
+-	fill.light_cull_mask = 2
+-	fill.rotation_degrees = Vector3(-30,25,0)
+-	fill.light_color = Color("d3d6e2")
+-	fill.light_energy = 0.5
+-	add_child(fill)
++	atmosphere = ATMOSPHERE.instantiate()
++	add_child(atmosphere)
++	camera.environment = atmosphere.environment
+ 	var floor_origin := Vector3(0,FLOOR_Y,0)
+ 	put("backdrop",Vector3.ZERO)
+ 	var hq := put("hq",Vector3.ZERO)
+@@ -270,6 +256,7 @@
+ 		deposits[active_zone].hide()
+ 		active_zone = selected
+ 		deposits[active_zone].show()
++		atmosphere.show_area(selected)
+ 		ore_light.light_color = Color(PALETTES[selected][4])
+ 		impact = 0
+ 	staffed = m.levels[0] > 0
+@@ -297,6 +284,7 @@
+ 	swing += delta
+ 	if before < CONTACT and swing >= CONTACT:
+ 		impact = 1
++		atmosphere.strike()
+ 	var length := digging.get_animation("Mine").length
+ 	if swing >= length:
+ 		if again or staffed:
+@@ -355,6 +343,6 @@
+ 	impact = maxf(0,impact-delta*3.6)
+ 	animate_miner(delta)
+ 	machinery(delta)
+-	sparks.visible = impact > 0
++	sparks.visible = false
+ 	sparks.position = Vector3(2.8,FLOOR_Y+0.91,0.45)
+ 	sparks.scale = Vector3.ONE * maxf(0.01,0.7*(1-impact))

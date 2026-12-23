@@ -48,6 +48,11 @@ MATERIALS = {   # shared material contract; both texture sets are external and s
     "Ore": dict(tex="kit", metallicFactor=1.0, roughnessFactor=1.0),
     "Lamp": dict(tex="kit", metallicFactor=0.0, roughnessFactor=1.0, emissive=LAMP_EMIT, strength=1.25),
     "Rock": dict(tex="rock", metallicFactor=0.0, roughnessFactor=1.0),
+    # Unlit, colour fully painted into vertices: distant scenery and self-lit crystals. Use strip "plain".
+    "Paint": dict(tex="kit", metallicFactor=0.0, roughnessFactor=1.0, unlit=True),
+    # Swapped for animated shaders by atmosphere.gd. UV is 0..1 across the part (see Node.sheet).
+    "Water": dict(tex="kit", metallicFactor=0.0, roughnessFactor=1.0, unlit=True),
+    "Flag": dict(tex="kit", metallicFactor=0.0, roughnessFactor=1.0),
 }
 
 
@@ -268,6 +273,18 @@ def block_points(size, cut=.28, wob=.10):
     return out
 
 
+def sheet(node, a, b, c, d, tint, mat="Water", nu=6, nv=6):
+    """Subdivided quad a(0,0) b(1,0) c(1,1) d(0,1) with plain 0..1 UVs for shader-driven cloth and water."""
+    bm = bmesh.new(); a, b, c, d = map(Vector, (a, b, c, d)); uv = bm.loops.layers.uv.new("UVMap"); col = bm.loops.layers.float_color.new("Col")
+    P = lambda u, v: node.base @ (a * (1 - u) * (1 - v) + b * u * (1 - v) + c * u * v + d * (1 - u) * v)
+    V = [[bm.verts.new(P(i / nu, j / nv)) for j in range(nv + 1)] for i in range(nu + 1)]; tint = PAL[tint] if isinstance(tint, str) else tint
+    for i in range(nu):
+        for j in range(nv):
+            f = bm.faces.new((V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1])); f.smooth = True
+            for l, q in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): l[uv].uv = (q[0] / nu, q[1] / nv); l[col] = (*tint, 1)
+    node._commit(bm, mat, "sheet")
+
+
 class Marker:
     all = []
     def __init__(self, name, at, parent=None): self.name, self.at, self.parent = name, Vector(at), parent; Marker.all.append(self)
@@ -398,6 +415,7 @@ def patch(path):
         if "emissive" in s:
             nm["emissiveFactor"] = s["emissive"]; nm["extensions"] = dict(KHR_materials_emissive_strength=dict(emissiveStrength=s["strength"]))
             ext.add("KHR_materials_emissive_strength")
+        if s.get("unlit"): nm.setdefault("extensions", {})["KHR_materials_unlit"] = {}; ext.add("KHR_materials_unlit")
         g["materials"][i] = nm
     if ext: g["extensionsUsed"] = sorted(ext)
     j = json.dumps(g, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4)

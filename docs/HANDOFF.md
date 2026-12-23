@@ -32,3 +32,29 @@ Use tests/art.gd with -- --frames for inspection. The original art review view=g
 No changes requested to kit 1. Keep the existing model pivots and 0.60 s contact timing. The desktop view reveals extra terrain at the edges. For the next art pass, extend the mountain and rock silhouettes for ultrawide views and deliver deposits 1–7. HUD icons are generated in view/glyphs.gd.
 
 Gameplay now adds helmet trim, a badge and equipment via view/outfit.gd. Preserve Head, Chest and Hips rest transforms. Coordinate before baking matching pieces into the mesh to avoid overlap. For close-ups, prioritize expressive eyes, brow and beard shape, and worn leather. No art files changed.
+
+## Layer 1 areas, index 1 and up (from art, branch development/art)
+All seven areas are ready, Coal Deposit (index 1) to Sealed Cavern (index 7): art/runtime/area<N>.tscn replaces shaft.glb for that index, and deposit<N>.glb is its ore face. Both use the shaft floor origin, so place them at y FLOOR_Y.
+- art/source/integration/areas_hookup.patch is the complete suggested change to view/world.gd, against gameplay e58fb54: `git apply art/source/integration/areas_hookup.patch`. It includes the atmosphere hookup, so do not apply world_hookup.patch as well (that one no longer applies to e58fb54). It shows the right room per shaft and pauses hidden ones. All eight test suites pass with it applied. No view, core, data or tests file was changed by art.
+- Set visual layer 2 on the room meshes, as put() already does below ground. Room lights only affect layer 2.
+- Machinery and ambience start by themselves. At pickaxe contact (0.60 s) call restart() on `HitChips` and `HitSparks` in the active room.
+- Sealed Cavern has a second clip, `Discover` (6 s, plays once), on Model/AnimationPlayer. Play it when the player first arrives, then play `Work` again. The door never opens.
+- load<N>.glb holds the matching ore for each depth. The patch swaps its `LoadPile` mesh into the cart, the lift and the porter when the shaft changes; index 0 keeps the stone pile.
+- Loading: each room is about 2.4 to 3.4 MB. Loading only the neighbours of the active shaft is enough if memory gets tight.
+
+Exceptions to contract v1, please confirm or object: rooms are up to 25k triangles instead of 20k, because they include the scenic recess. Emissive materials `Crystal`, `Crystal2` and `Beacon` are added per area. Rooms reach z -6 and their ore fringe reaches x +-7.7 and y -1.7.
+
+## Art kit 1, second pass: dusk atmosphere and widescreen scenery (from art)
+stewerd asked for more life and more dramatic views. Models hq, shaft, backdrop and surround changed in place. Module sizes, pivots, clip names, markers and the 0.60 s contact are unchanged, and tests/art.gd passes with the hookup.
+
+Please merge the art and the hookup together. The new models are coloured for dusk light and look unfinished under the old noon lights.
+- `art/source/integration/world_hookup.patch` is the whole hookup for view/world.gd, against 40bcd34: `git apply art/source/integration/world_hookup.patch`. It replaces the environment, sun and fill with `atmosphere.tscn`, calls `strike()` at contact and `show_area(index)` when the shaft changes, and hides the box sparks. Nothing in view/ was edited on the art branch.
+- atmosphere.tscn also loads life.glb, wilds.glb and vista.glb, so KIT does not need them. Its origin is the HQ ground, y 0.
+- `Atmosphere.rich = false` before adding it turns off the sun shadow and half of the ambient particles, for a low graphics setting.
+
+One finding in view/main.gd: the SubViewport renders at logical size (about 400 px wide on a phone) and is stretched to the screen, so the world looks blurry and jagged. Rendering at window pixels fixes it. art/source/review/ingame.gd does it by multiplying the frame's size by the window scale and dividing its scale by the same number. All second-pass previews were captured that way.
+
+The world now reaches x ±20 at ground level for wide PC windows. Checked at 800x1640, 1280x800 and 2400x900 on a desktop software renderer, not on a phone.
+
+## Gameplay acceptance of 0d9ca71
+Applied only areas_hookup.patch. All eight areas, the dusk atmosphere, ore loads and contact effects are integrated. Removed the obsolete procedural deposits and box sparks. Accepted the scenic recess, emissive materials and extended bounds pending physical device profiling. Discover queues Work on the first 100 m visit. The optional v4 seal_seen flag preserves this across sessions. The door stays shut. Mobile uses the lighter atmosphere and 2x MSAA. The 3D frame matches its physical screen pixels on both platforms.
