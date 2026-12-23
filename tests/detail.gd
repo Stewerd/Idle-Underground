@@ -75,6 +75,19 @@ func run() -> void:
 	for k in ["owned","style","narration","coached"]:
 		data.erase(k)
 	check(copy.restore(data) and copy.style==0 and copy.coached and copy.levels[0]==1,"upgrade v3")
+	var key := "migration_" + str(Time.get_ticks_usec())
+	m.stamp = 0
+	var old := Main.Save.new(key)
+	var current := Main.Save.new(key+"_new",key)
+	check(old.write(m,100) and current.recover(copy) and copy.style==1,"migrate prior slot")
+	check(current.write(copy,101) and current.write(copy,102),"write new slots")
+	m.equip(0)
+	check(old.write(m,103) and old.write(m,104),"old build still running")
+	check(Main.Save.new(key+"_new",key).recover(copy) and copy.style==1 and copy.stamp==102,"ignore later legacy writes")
+	for prefix in [old.path,current.path]:
+		for i in 2:
+			DirAccess.remove_absolute(prefix+str(i))
+	m.equip(1)
 	ui.switch_shop()
 	if "--shots" in args:
 		await create_timer(1.0).timeout
