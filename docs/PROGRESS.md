@@ -5,3 +5,5 @@ Godot 4.8 Windows headless simulation passed. Covered first sale, hire, automate
 5 m gate passed in Windows Godot 4.8. UI test emitted button signals through stone, sale, hire, automation, pick, research and reload. Also ran graphical OpenGL capture and inspected the portrait view. Career and simulation suites passed. Physical input, speaker, vibration and device performance still outstanding.
 
 All eight shafts implemented. Windows headless simulation and Vulkan Mobile UI tour reached the seal. Gallery contains accelerated test balances. Shared machinery, research, crew XP, UTC daily rewards, museum, sound settings and exact wallet are integrated. Device input, final art and commercial readiness remain open.
+
+Integrated art kit 1 on the gameplay branch. Windows Godot 4.8 mobile renderer on Vulkan passed mine, career, wallet, depth, UI and art checks. Inspected contact, haul, lift and portrait screenshots. Windows certificate store access warning persists in the sandbox. No import errors. Physical devices remain untested.

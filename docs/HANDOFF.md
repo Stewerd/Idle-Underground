@@ -23,3 +23,7 @@ Exceptions to contract v1, please confirm or object
 - Skin and cloth use the Timber material, so no new material was added.
 - HQ turf hangs 0.2 m below y 0 and 0.06 m in front. The lift frame hangs 0.1 m below its deck.
 - Miner has two extra clips, Carry and Celebrate.
+
+## Gameplay integration of kit 1
+Accepted the extra backdrop and surround, rock texture set, Timber skin and fabric, turf and lift overhangs, Carry and Celebrate. The kit at 09ce073 is used without source or runtime asset changes. Floor is -4 m, surface is 0 m. The rig owns Pickaxe. Mine contact is 0.60 s. Travel, Roll and Refine follow activity. Walk and Carry run at 0.737 m/s. The lift carries ore only. Celebrate is available for future events.
+Use tests/art.gd with -- --frames for inspection. The original art review view=game adds its own duplicate kit over the integrated scene. Use tests/ui.gd -- --capture for the real game view. No model corrections identified. Deposit indices 1–7 are still temporary.
