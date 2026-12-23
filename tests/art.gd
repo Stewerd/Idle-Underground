@@ -70,6 +70,32 @@ func run() -> void:
 	check(w.hauling.current_animation == "Carry" and w.cargo.visible,"porter")
 	check(w.digging.current_animation == "Mine","auto mining")
 	await capture("porter")
+	model.deepest = 7
+	for zone in 8:
+		model.travel(zone)
+		w.sync(model)
+		for i in 8:
+			for part in [w.rooms[i],w.deposits[i]]:
+				check(part.visible == (zone==i) and part.can_process() == (zone==i),"room activation %d" % i)
+		for carrier in [w.pile,w.cargo,w.lift_load]:
+			check(carrier.mesh == w.loads[zone],"ore on %s" % carrier.name)
+		if zone > 0:
+			check(w.loads[zone] != w.loads[0],"stone fallback")
+			for id in ["HitChips","HitSparks"]:
+				check(w.rooms[zone].get_node(id) is GPUParticles3D,"contact FX")
+			for mesh in w.rooms[zone].find_children("*","MeshInstance3D",true,false):
+				check(mesh.layers == 2,"room light mask")
+	var seal := w.rooms[7].get_node("Model/AnimationPlayer") as AnimationPlayer
+	check(seal.current_animation == "Discover","first arrival")
+	seal.advance(6.1)
+	check(seal.current_animation == "Work","resume Work")
+	var copy := Mine.new()
+	check(copy.restore(model.snapshot()) and copy.seal_seen,"remember discovery")
+	copy.travel(1)
+	w.sync(copy)
+	copy.travel(7)
+	w.sync(copy)
+	check(seal.current_animation == "Work","seal does not replay")
 	w.queue_free()
 	await process_frame
 	if not failed:

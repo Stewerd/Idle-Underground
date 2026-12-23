@@ -66,3 +66,6 @@ The world now reaches x ±20 at ground level for wide PC windows. Checked at 800
 - Drills need the `Drill` clip that comes with the new miners; the first miner has none yet. Play the drill's own `Work` clip together with it.
 
 Exceptions to contract v1, please confirm or object: machines are 5.8k to 10.4k triangles, over the 4k actor budget, and 7 to 29 surfaces each. Showing the active shaft's machines only is advised on phones. No frame rate was measured on a device. `Crystal` and `Crystal2` are emissive, as in the areas.
+
+## Gameplay acceptance of 0d9ca71
+Applied only areas_hookup.patch. All eight areas, the dusk atmosphere, ore loads and contact effects are integrated. Removed the obsolete procedural deposits and box sparks. Accepted the scenic recess, emissive materials and extended bounds pending physical device profiling. Discover queues Work on the first 100 m visit. The optional v4 seal_seen flag preserves this across sessions. The door stays shut. Mobile uses the lighter atmosphere and 2x MSAA. The 3D frame matches its physical screen pixels on both platforms.

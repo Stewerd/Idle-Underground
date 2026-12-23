@@ -28,7 +28,6 @@ var outfit_menu := false
 var coach_button: Tile
 var narration_button: Tile
 var lesson_mode := false
-var render_scale := 1.0
 var header: Tile
 var brand: Tile
 var settings: Tile
@@ -179,9 +178,7 @@ func adjust_resolution() -> void:
 	var physical := Vector2(get_window().size)
 	var density := physical / get_viewport_rect().size.max(Vector2.ONE)
 	var desired := frame.size*density
-	var budget := 2300000.0 if OS.has_feature("mobile") else 5500000.0
-	render_scale = minf(1.0 if OS.has_feature("mobile") else 1.25,sqrt(budget/maxf(1.0,desired.x*desired.y)))
-	var target_size := Vector2i((desired*render_scale).round()).max(Vector2i(2,2))
+	var target_size := Vector2i(desired.round()).max(Vector2i(2,2))
 	if vp.size != target_size:
 		vp.size = target_size
 
