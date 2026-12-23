@@ -4,8 +4,10 @@ run/main_scene="res://main.tscn"
 config/name="Idle Underground"
 config/features=PackedStringArray("4.8", "Mobile")
 [display]
-window/size/viewport_width=400
-window/size/viewport_height=820
+window/size/viewport_width=1280
+window/size/viewport_width.mobile=400
+window/size/viewport_height=800
+window/size/viewport_height.mobile=820
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1

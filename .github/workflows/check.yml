@@ -15,8 +15,28 @@ jobs:
           "$editor" --version
           "$editor" --headless --import
           set -eo pipefail
-          for suite in run career wallet depths ui art; do
+          for suite in run career wallet depths ui art layout; do
             "$editor" --headless --script "tests/$suite.gd" -- --tour 2>&1 | tee /tmp/check.log
             grep -q '^PASS ' /tmp/check.log
             if grep -E 'ERROR:|SCRIPT ERROR' /tmp/check.log; then exit 1; fi
           done
+
+      - name: Build the Windows playtest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development/gameplay'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o /tmp/templates.zip
+          dest="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$dest" ../build
+          unzip -jo /tmp/templates.zip 'templates/windows_release_x86_64.exe' 'templates/version.txt' -d "$dest"
+          /tmp/Godot_v4.8-stable_linux.x86_64 --headless --export-release "Windows Desktop" ../build/IdleUnderground.exe
+          test -s ../build/IdleUnderground.exe
+          test -s ../build/IdleUnderground.pck
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development/gameplay'
+        with:
+          name: IdleUnderground-Windows-x64
+          path: ../build/
+          if-no-files-found: error
+          retention-days: 14

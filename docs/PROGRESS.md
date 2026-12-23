@@ -7,3 +7,6 @@ Godot 4.8 Windows headless simulation passed. Covered first sale, hire, automate
 All eight shafts implemented. Windows headless simulation and Vulkan Mobile UI tour reached the seal. Gallery contains accelerated test balances. Shared machinery, research, crew XP, UTC daily rewards, museum, sound settings and exact wallet are integrated. Device input, final art and commercial readiness remain open.
 
 Integrated art kit 1 on the gameplay branch. Windows Godot 4.8 mobile renderer on Vulkan passed mine, career, wallet, depth, UI and art checks. Inspected contact, haul, lift and portrait screenshots. Windows certificate store access warning persists in the sandbox. No import errors. Physical devices remain untested.
+
+
+The responsive interface replaces plain stacked menus with original illustrated navigation, a queue strip, price comparisons and progress meters. Windows desktop and portrait layouts rendered in Godot 4.8 on Windows. Seven local suites passed including keyboard commands. Export pack created locally. Physical touch, high-DPI device tests and storefront signing remain open.

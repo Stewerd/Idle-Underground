@@ -27,3 +27,6 @@ Exceptions to contract v1, please confirm or object
 ## Gameplay integration of kit 1
 Accepted the extra backdrop and surround, rock texture set, Timber skin and fabric, turf and lift overhangs, Carry and Celebrate. The kit at 09ce073 is used without source or runtime asset changes. Floor is -4 m, surface is 0 m. The rig owns Pickaxe. Mine contact is 0.60 s. Travel, Roll and Refine follow activity. Walk and Carry run at 0.737 m/s. The lift carries ore only. Celebrate is available for future events.
 Use tests/art.gd with -- --frames for inspection. The original art review view=game adds its own duplicate kit over the integrated scene. Use tests/ui.gd -- --capture for the real game view. No model corrections identified. Deposit indices 1–7 are still temporary.
+
+
+No changes requested to kit 1. Keep the existing model pivots and 0.60 s contact timing. The desktop view reveals extra terrain at the edges. For the next art pass, extend the mountain and rock silhouettes for ultrawide views and deliver deposits 1–7. HUD icons are generated in view/glyphs.gd.
