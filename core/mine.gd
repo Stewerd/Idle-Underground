@@ -41,6 +41,22 @@ func excavate() -> bool:
 var stamp: int = 0
 var haptic := true
 var sound := true
+var style := 0
+var owned := 1
+var narration := false
+var coached := false
+
+func equip(index: int) -> bool:
+	if index < 0 or index >= CFG.style_prices.size():
+		return false
+	var bit := 1 << index
+	if not (owned & bit):
+		if not wallet.spend(CFG.style_prices[index]):
+			return false
+		owned |= bit
+	style = index
+	changed.emit()
+	return true
 
 func rate(i: int) -> int:
 	return CFG.rates[i] * (levels[i] + int(i != Gear.CREW)) + career.bonus(i)
@@ -117,7 +133,7 @@ func resume(now: int) -> int:
 	return earned
 
 func snapshot() -> Dictionary:
-	return {"v":3, "career":career.snapshot(), "levels":levels, "bins":bins.duplicate(true), "wallet":wallet.snapshot(), "stamp":stamp, "sound":sound, "haptic":haptic, "zone":zone, "deepest":deepest, "refined":refined}
+	return {"v":4, "style":style, "owned":owned, "narration":narration, "coached":coached, "career":career.snapshot(), "levels":levels, "bins":bins.duplicate(true), "wallet":wallet.snapshot(), "stamp":stamp, "sound":sound, "haptic":haptic, "zone":zone, "deepest":deepest, "refined":refined}
 
 func restore(d: Dictionary) -> bool:
 	if d.get("v") == 1:
@@ -135,11 +151,18 @@ func restore(d: Dictionary) -> bool:
 		d.bins = bins.duplicate(true)
 		d.bins[0] = d.stock
 		d.refined = refined.duplicate()
+	if d.get("v") == 3:
+		d = d.duplicate(true)
+		d.v = 4
+		d.style = 0
+		d.owned = 1
+		d.narration = false
+		d.coached = true
 	var template := snapshot()
 	for key in template:
 		if typeof(d.get(key)) != typeof(template[key]):
 			return false
-	if d.v != 3 or d.levels.size() != levels.size() or d.bins.size() != bins.size() or d.refined.size() != bins.size():
+	if d.v != 4 or d.levels.size() != levels.size() or d.bins.size() != bins.size() or d.refined.size() != bins.size():
 		return false
 	if d.zone < 0 or d.zone > d.deepest or d.deepest >= bins.size() or d.stamp < 0:
 		return false
@@ -154,6 +177,10 @@ func restore(d: Dictionary) -> bool:
 		for n in d.bins[i]:
 			if n < 0 or n > CFG.storage or (i > d.deepest and n != 0):
 				return false
+	if d.style < 0 or d.style >= CFG.style_prices.size() or d.owned < 1 or d.owned >= (1 << CFG.style_prices.size()):
+		return false
+	if not (d.owned & 1) or not (d.owned & (1 << d.style)):
+		return false
 	var candidate := preload("res://core/wallet.gd").new()
 	if not candidate.restore(d.wallet) or not career.restore(d.career):
 		return false
@@ -165,5 +192,9 @@ func restore(d: Dictionary) -> bool:
 	deepest = d.deepest
 	stamp = d.stamp
 	sound = d.sound
+	style = d.style
+	owned = d.owned
+	narration = d.narration
+	coached = d.coached
 	haptic = d.haptic
 	return true

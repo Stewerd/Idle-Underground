@@ -30,3 +30,5 @@ Use tests/art.gd with -- --frames for inspection. The original art review view=g
 
 
 No changes requested to kit 1. Keep the existing model pivots and 0.60 s contact timing. The desktop view reveals extra terrain at the edges. For the next art pass, extend the mountain and rock silhouettes for ultrawide views and deliver deposits 1–7. HUD icons are generated in view/glyphs.gd.
+
+Gameplay now adds helmet trim, a badge and equipment via view/outfit.gd. Preserve Head, Chest and Hips rest transforms. Coordinate before baking matching pieces into the mesh to avoid overlap. For close-ups, prioritize expressive eyes, brow and beard shape, and worn leather. No art files changed.

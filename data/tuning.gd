@@ -11,3 +11,5 @@ extends Resource
 @export var storage: int
 @export var offline_limit: int
 @export var max_level: int
+
+@export var style_prices: PackedInt64Array

@@ -10,3 +10,5 @@ Integrated art kit 1 on the gameplay branch. Windows Godot 4.8 mobile renderer o
 
 
 The responsive interface replaces plain stacked menus with original illustrated navigation, a queue strip, price comparisons and progress meters. Windows desktop and portrait layouts rendered in Godot 4.8 on Windows. Seven local suites passed including keyboard commands. Export pack created locally. Physical touch, high-DPI device tests and storefront signing remain open.
+
+Eight local suites passed on Windows Godot 4.8. Verified 1595×931 render target for a 1276×745 mine at 1920×1080, plus portrait and desktop layout captures. First shift captions and saved gear are active. Optional Windows speech failed the completion check in the sandbox. Keep speech opt-in pending validation. Physical mobile testing remains open.

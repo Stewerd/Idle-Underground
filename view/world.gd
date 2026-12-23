@@ -14,6 +14,10 @@ const KIT := {
 	"cart": preload("res://art/runtime/cart.glb"),
 	"lift": preload("res://art/runtime/lift.glb")
 }
+const Outfit = preload("res://view/outfit.gd")
+var kit := Outfit.new()
+var porter_kit := Outfit.new()
+var foreground := false
 var miner: Node3D
 var cart: Node3D
 var lift: Node3D
@@ -117,7 +121,7 @@ func _ready() -> void:
 	fill.light_cull_mask = 2
 	fill.rotation_degrees = Vector3(-30,25,0)
 	fill.light_color = Color("d3d6e2")
-	fill.light_energy = 0.5
+	fill.light_energy = 0.42
 	add_child(fill)
 	var floor_origin := Vector3(0,FLOOR_Y,0)
 	put("backdrop",Vector3.ZERO)
@@ -136,9 +140,11 @@ func _ready() -> void:
 		seam.hide()
 		deposits.append(seam)
 	miner = put("miner",Vector3(2,FLOOR_Y,0))
+	kit.dress(miner,0)
 	digging = player(miner,"Idle")
 	digging.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	crew = put("miner",Vector3(-2.4,FLOOR_Y,1.02))
+	porter_kit.dress(crew,3)
 	hauling = player(crew,"Walk")
 	crew.hide()
 	cart = put("cart",Vector3(CART_START,FLOOR_Y,0))
@@ -186,7 +192,7 @@ func put(id: String, at: Vector3) -> Node3D:
 			continue
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color(1.0,0.74,0.48)
-		lamp.light_energy = 2.3 if id == "shaft" else 0.7
+		lamp.light_energy = 1.9 if id == "shaft" else (0.28 if id == "miner" else 0.7)
 		lamp.omni_range = 4.2 if id == "shaft" else 1.8
 		lamp.omni_attenuation = 1.3
 		marker.add_child(lamp)
@@ -265,6 +271,7 @@ func geology(p: Node3D, zone: int) -> void:
 			part(p,-1.26,2.38,0,2.65,0.32,0.65,host)
 
 func sync(m) -> void:
+	kit.finish(m.style)
 	var selected := clampi(m.zone,0,mini(m.deepest,PALETTES.size()-1))
 	if selected != active_zone:
 		deposits[active_zone].hide()
@@ -347,7 +354,20 @@ func _process(delta: float) -> void:
 	var ratio := viewport_size.x / maxf(viewport_size.y,1)
 	var center := -0.1 if target < 0 else (1.65 if target == 0 else -2.4)
 	var width := maxf(10.6, ratio * (9.4 if target < 0 else 5.2))
+	var close_up := target == 2 or foreground
+	var focus_x := 0.0
+	if close_up:
+		center = FLOOR_Y+1.09
+		focus_x = 1.83
+		width = maxf(3.48,ratio*2.85)
+	elif target == 1:
+		center = FLOOR_Y+1.68
+		width = maxf(9.96,ratio*4.25)
 	var weight := 1.0 if delta == 0 else 1.0-exp(-7*delta)
+	var prev_x := camera.position.x-camera.basis.z.x*23
+	camera.rotation.y = lerp_angle(camera.rotation.y,0.31 if close_up else 0.06,weight)
+	camera.position.x = lerpf(prev_x,focus_x,weight)+camera.basis.z.x*23
+	camera.position.z = camera.basis.z.z*23
 	camera.size = lerpf(camera.size,width,weight)
 	camera.position.y = lerpf(camera.position.y,center+camera.basis.z.y*23,weight)
 	clock += delta
@@ -357,4 +377,5 @@ func _process(delta: float) -> void:
 	machinery(delta)
 	sparks.visible = impact > 0
 	sparks.position = Vector3(2.8,FLOOR_Y+0.91,0.45)
+	sparks.position.y -= 0.36*(1-impact)*(1-impact)
 	sparks.scale = Vector3.ONE * maxf(0.01,0.7*(1-impact))
