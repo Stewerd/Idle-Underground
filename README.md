@@ -21,3 +21,8 @@ Space or left click mines. S sells refined ore. D opens shafts. Scroll over the 
 Z switches between the overview and close-up. Choose Settings → First shift for guidance based on current progress. Enable Sound and Tutorial voice to try device speech where available. Use Shop → Miner outfits for cosmetic finishes bought with earned coins.
 
 Unlocking a shaft adds it below the previous one. All mines frames the full stack. Click a floor to select it, click the active floor to mine, or press Z for a close-up. The gold depth marks the active crew.
+
+
+## Floor operations
+
+After hiring, choose Floor upgrades (U) for local equipment and Fieldwork (T) for deliveries and surveys. Use Workers → Watch to follow any operator on this floor. For iPhone builds see docs/IOS.md.

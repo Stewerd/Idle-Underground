@@ -11,6 +11,7 @@ var fx := preload("res://view/feedback.gd").new()
 const Tile = preload("res://view/tile.gd")
 const BADGES := ["crew","pick","cart","lift","mill"]
 const UNITS := ["per sec","per hit","per trip","per trip","per sec"]
+var ops := preload("res://view/operations.gd").new()
 var balance: Tile
 var guide: Tile
 var depth_button: Tile
@@ -133,7 +134,7 @@ func _ready() -> void:
 	edge_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	edge_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(edge_shade)
-	for i in m.CFG.depths.size():
+	for slot in m.CFG.depths.size():
 		var tag := tile("depth","",Callable(),frame)
 		markers.append(tag)
 		minerals.append(tile("mineral","",Callable(),frame))
@@ -174,8 +175,9 @@ func _ready() -> void:
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	popup.hide()
 	add_child(popup)
+	ops.setup(self)
 	store.recover(m)
-	world.focus(-1 if m.deepest > 0 else 2)
+	world.focus(-1 if m.deepest > 0 or m.levels[0] else 2)
 	if not m.coached and session:
 		coach.begin()
 	var income := m.resume(now())
@@ -290,11 +292,12 @@ func position_markers() -> void:
 		tag.size = Vector2(width,height)
 		tag.position = Vector2(maxf(4,p.x-width-3),p.y-height/2).round()
 		tag.info("%d m" % m.CFG.depths[i],"","",i==m.zone)
-		if p.x >= 98 and p.y > 50:
+		var end := world.camera.unproject_position(Vector3(5.3+world.workshop.width,world.floor_y(i)+1.8,0)).x*frame.size.x/vp.size.x
+		if frame.size.x-end >= 98 and p.y > 50:
 			ore.visible = true
 			ore.compact = not wide
-			ore.position = Vector2(frame.size.x-p.x+6,p.y-height/2).round()
-			ore.size = Vector2(minf(p.x-10,162),height)
+			ore.position = Vector2(end+6,p.y-height/2).round()
+			ore.size = Vector2(minf(frame.size.x-end-10,162),height)
 			ore.info(tr(m.CFG.minerals[i]),"","",i==m.zone)
 
 func toggle_zoom() -> void:
@@ -309,7 +312,7 @@ func focus_view(i: int) -> void:
 	refresh()
 
 func banner_action() -> void:
-	show_tab(6 if tab == 0 else 0)
+	show_tab(6 if tab == 0 else (7 if tab==8 else 0))
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e is InputEventKey or not e.pressed or e.echo or e.ctrl_pressed or e.alt_pressed:
@@ -322,6 +325,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_DOWN: step(1)
 		KEY_HOME: focus_view(0)
 		KEY_D: show_tab(6)
+		KEY_U: show_tab(7)
+		KEY_T: show_tab(8)
 		KEY_ESCAPE: show_tab(0)
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: show_tab([1,2,0,3,4][e.keycode-KEY_1])
 		KEY_F11: fullscreen()
@@ -413,6 +418,8 @@ func show_tab(i: int) -> void:
 	if i != 4:
 		outfit_menu = false
 	world.foreground = i == 1 or outfit_menu
+	world.watching = -1
+	ops.reset()
 	tab = i
 	scroll.scroll_vertical = 0
 	for child in body.get_children():
@@ -426,7 +433,7 @@ func show_tab(i: int) -> void:
 			if wide and not short:
 				goal = item("",Callable(),"progress")
 			item("pick",strike,"main")
-			item("coin",sale,"sell")
+			item("coin",primary_sale,"sell")
 			if wide:
 				caption("QUICK UPGRADES")
 			item("crew",purchase.bind(0),"entry",true)
@@ -437,8 +444,9 @@ func show_tab(i: int) -> void:
 			goal = item("",Callable(),"progress")
 			item("crew",purchase.bind(0),"entry",true)
 			item("gift",daily)
+			caption("ON THIS FLOOR")
+			ops.roster()
 			if wide:
-				caption("SHIFT REPORT")
 				extras.append(item("cart"))
 				extras.append(item("coin"))
 		2:
@@ -451,6 +459,9 @@ func show_tab(i: int) -> void:
 				if j == 0 or j == 3:
 					caption("RELICS" if j == 0 else "ACHIEVEMENTS")
 				extras.append(item("medal"))
+			caption("SURVEY COLLECTION")
+			for slot in m.CFG.depths.size():
+				extras.append(item("rock"))
 		4:
 			if outfit_menu:
 				for j in STYLES.size():
@@ -483,6 +494,7 @@ func show_tab(i: int) -> void:
 				b.custom_minimum_size.y = 60 if wide else 48
 				b.compact = not wide
 				b.info(tr(m.CFG.locations[j]),tr(m.CFG.minerals[j]),"%d m" % m.CFG.depths[j],m.zone == j)
+		7,8: ops.build(tab)
 	if transition:
 		transition.kill()
 	body.modulate.a = 0.45
@@ -554,9 +566,9 @@ func refresh() -> void:
 		nav[i].info(tr(TABS[i]),"","",tab==i)
 	for i in 4:
 		pipes[i].info(tr(["Cart","Lift","Refinery","Ready"][i]),"",str(m.stock[i]))
-	var titles := [cfg.locations[z],"Workers","Research","Museum","Outfits" if outfit_menu else "Equipment","Settings","Shafts"]
-	var subtitles := ["Shallow Mines","Crew & daily pay","Permanent upgrades","Relics & achievements","Cosmetic only" if outfit_menu else "Tools & machinery","Game controls","Choose a mining level"]
-	banner.badge = ["rock","crew","research","museum","shop","gear","shaft"][tab]
+	var titles := [cfg.locations[z],"Workers","Research","Museum","Outfits" if outfit_menu else "Equipment","Settings","Shafts","Floor upgrades","Fieldwork"]
+	var subtitles := ["Shallow Mines","Crew & daily pay","Permanent upgrades","Relics & achievements","Cosmetic only" if outfit_menu else "Tools & machinery","Game controls","Choose a mining level","%d m  •  %s"%[cfg.depths[z],tr(cfg.minerals[z])],"%d m  •  %s"%[cfg.depths[z],tr(cfg.minerals[z])]]
+	banner.badge = ["rock","crew","research","museum","shop","gear","shaft","gear","rock"][tab]
 	banner.info(tr(titles[tab]),tr(subtitles[tab]),"%d m" % cfg.depths[z] if tab==0 else tr("Back"))
 	coach.update(m,tab)
 	lesson_mode = coach.active and coach.step >= 0
@@ -589,20 +601,26 @@ func refresh() -> void:
 		var highlight: int = [0,0,-1,1,2,-1,-1][coach.step]
 		if highlight >= 0:
 			actions[highlight].coached = true
-	if goal and tab != 1:
+	if goal and tab in [0,6]:
 		var target := tr("Next shaft   •   %d m") % cfg.depths[d+1] if d<7 else tr("Sealed Cavern")
 		goal.info(target+"   /   "+tr(cfg.minerals[d]),"","%d / %d" % [refined,needed],done,float(refined)/needed)
 	match tab:
 		0:
-			actions[0].info(tr("Mine %s") % tr(cfg.minerals[z]),tr("+%d per hit") % m.rate(1),"Space" if wide else "")
+			actions[0].info(tr("Mine %s") % tr(cfg.minerals[z]),tr("+%d per hit") % m.local_rate(z,1),"Space" if wide else "")
 			var sale_value := m.ready_value()
-			actions[1].info(tr("Auto sell") if auto else tr("Sell ore"),tr("%d coins per unit") % cfg.values[z] if auto else (tr("+%d coins") % sale_value if sale_value else tr("Waiting for refined ore")),tr("On") if auto else ("S" if wide else ""),auto)
-			actions[1].disabled = sale_value==0
+			actions[1].badge = "gear" if auto else "coin"
+			if auto:
+				var ready := m.floors.contract_ready(z) or m.floors.survey_ready(z)
+				actions[1].info(tr("Floor upgrades"),tr("Fieldwork ready!") if ready else tr("%d m  •  Auto sell on")%cfg.depths[z],"U" if wide else "›",true)
+			else:
+				actions[1].info(tr("Sell ore"),tr("+%d coins")%sale_value if sale_value else tr("Waiting for refined ore"),"S" if wide else "")
+			actions[1].disabled = not auto and sale_value==0
 			gear(actions[2],0)
 			gear(actions[3],1)
 			if extras:
 				extras[0].info(tr("D    Shafts      /      ↑ ↓    Change level      /      F11    Fullscreen"))
 		1:
+			ops.refresh_roster()
 			var rank := c._rank()
 			var max_xp := c.CFG.promotion_xp[rank] if rank<c.CFG.promotion_xp.size() else maxi(c.xp,1)
 			goal.info(tr(c.RANKS[rank])+tr(" crew   •   ")+str(m.levels[0]),"",str(c.xp)+" XP",true,float(c.xp)/max_xp)
@@ -610,7 +628,7 @@ func refresh() -> void:
 			actions[1].info(tr("Daily pay"),c.daily_text(now()),tr("Claim") if has_pay else tr("Claimed"),has_pay)
 			actions[1].disabled = not has_pay
 			if extras:
-				extras[0].info(tr("Mining speed"),tr("Ore per second"),str(m.rate(0)))
+				extras[0].info(tr("Mining speed"),tr("Ore per second"),str(m.local_rate(z,0)))
 				extras[1].info(tr("Crew production"),tr("Total ore mined"),str(c.xp))
 		2:
 			for i in 3:
@@ -622,6 +640,9 @@ func refresh() -> void:
 				actions[i].info(tr(c.STUDIES[i]),detail if open else tr("Requires Steel tips"),tr("Done") if owned else (str(cost) if open else tr("Locked")),open and not owned and m.coins>=cost)
 				actions[i].disabled = owned or not open
 		3:
+			for j in cfg.depths.size():
+				var found_cache := m.floors.collected[j] == 1
+				extras[6+j].info(tr(cfg.finds[j]) if found_cache else tr("Buried cache"),"%d m" % cfg.depths[j],tr("Found") if found_cache else tr("Hidden"),found_cache)
 			for i in 6:
 				var n := i%3
 				var target: int = c.CFG.discoveries[n] if i<3 else c.CFG.trophies[n]
@@ -659,6 +680,15 @@ func refresh() -> void:
 				actions[0].info(tr("The seal holds"),tr("Something stirs below."))
 				actions[0].disabled = true
 
+		7: ops.upgrades()
+		8: ops.fieldwork()
+
+func primary_sale() -> void:
+	if m.levels[0]:
+		show_tab(7)
+	else:
+		sale()
+
 func flash(message: String, event: String) -> void:
 	notice = 2.0
 	guide.info(message)
@@ -694,7 +724,13 @@ func sale() -> void:
 
 func purchase(i: int) -> void:
 	if m.buy(i):
-		flash(tr("%s upgraded") % tr(GEAR[i]),"buy")
+		if i==0:
+			ops.selected = m.levels[0]-1
+			world.focus(-1)
+			refresh()
+			flash(tr("Hired %s") % tr(world.workshop.ROLES[world.workshop.role(ops.selected)]),"buy")
+		else:
+			flash(tr("%s upgraded") % tr(GEAR[i]),"buy")
 	else:
 		flash(tr("Check your balance or upgrade limit"),"denied")
 
@@ -748,3 +784,4 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		coach.stop()
 		persist()
+

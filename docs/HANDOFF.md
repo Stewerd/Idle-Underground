@@ -60,3 +60,48 @@ The world now reaches x ±20 at ground level for wide PC windows. Checked at 800
 Applied only areas_hookup.patch. All eight areas, the dusk atmosphere, ore loads and contact effects are integrated. Removed the obsolete procedural deposits and box sparks. Accepted the scenic recess, emissive materials and extended bounds pending physical device profiling. Discover queues Work on the first 100 m visit. The optional v4 seal_seen flag preserves this across sessions. The door stays shut. Mobile uses the lighter atmosphere and 2x MSAA. The 3D frame matches its physical screen pixels on both platforms.
 
 Layer 1 now stacks room origins vertically below HQ. Keep local pivots unchanged. Gameplay positions each scene and repeats the surround behind the stack. No art sources were changed. Please review side rock transitions and particle cost with all eight rooms visible.
+
+
+## Floor operations
+
+Gameplay integrates new operators, tools, carts, lifts and workshop machines. Excavators and the separate effects patch remain pending. Source models are unchanged.
+
+## Machines and hand tools (from art, branch development/art)
+17 machines and 4 tools are ready: art/runtime/machine_{conveyor,storage,crusher,refinery,vent}{1,2,3}.glb, machine_excavator{1,2}.glb and tool_{pickaxe_iron,pickaxe_steel,drill_mechanical,drill_industrial}.glb. Sizes, clips and markers are in art/source/MANIFEST.md. Nothing in view, core, data or tests was changed, and nothing is placed in the game yet; where they stand and what unlocks them is gameplay's choice.
+- Machines: floor-centre pivot, so place them at y FLOOR_Y, or y 0 at the surface. Below ground, set visual layer 2 on the meshes, as put() does. Play `Idle` when waiting and `Work` when running; always play one, because the rest pose is not a finished pose. The rails and cart use z 0, so a machine in a shaft needs its own spot, in front of or behind the track.
+- Conveyors are exactly 2.0 m long with the belt top at y 0.66 on every tier, so they tile end to end and tiers can be mixed. Work moves the belt 2 m toward -X in 4 s; scale playback speed for faster belts, or play backwards to reverse.
+- Storage: scale `LoadPile` in Y to show how full it is. Its pivot is at the pile's base and no clip touches it. Partial fill has not been reviewed.
+- Excavators face +X. `Move` turns the tracks in place: travel at 0.196 m/s for the shovel and 0.273 m/s for the borer, or scale playback. While digging the shovel swings its bucket about 1.2 m toward the camera, so keep that space clear.
+- Tools: on the miner, set the `Pickaxe` node's mesh to null and add the tool scene as its child with an identity transform. Both pickaxes keep the rusty pickaxe's tip, so the 0.60 s contact stands.
+- Drills: play the miner's `Drill` clip together with the drill's own `Work` clip. Hide the drill in clips where the `Pickaxe` node moves to the back.
+- Upgraded carts and elevators: load cart2.glb or cart3.glb in place of cart.glb, and lift2.glb or lift3.glb in place of lift.glb. Origins, clip names and lengths, `Load`, `Cable` and `LoadPile` match, so no other change is needed. With cart3 and lift3 swapped in, tests/art.gd and tests/detail.gd pass and load<N>.glb still fits. Roll covers 1.068 m on all three carts.
+- Moving parts of most machines are joints of one skinned mesh, so expect a Skeleton3D under the root. find_child still finds every marker.
+
+Exceptions to contract v1, please confirm or object: machines are 5.8k to 10.4k triangles, over the 4k actor budget, and 7 to 29 surfaces each. Showing the active shaft's machines only is advised on phones. No frame rate was measured on a device. `Crystal` and `Crystal2` are emissive, as in the areas.
+
+## Five new miners (from art, branch development/art)
+miner_uncommon.glb (Trail Scout), miner_rare.glb (Blaster), miner_epic.glb (Steam Engineer), miner_legendary.glb (Old Foreman) and miner_mythic.glb (Crystal Warden) are ready. Sizes and budgets are in art/source/MANIFEST.md. Every view, core, data and tests file is unchanged. The game does not load the new miners yet; which worker uses which model is gameplay's choice.
+- They replace miner.glb directly: same floor-centre pivot, facing, bone names, `Pickaxe`, `Lamp` and `Load` nodes, 0.60 s Mine contact at the same point, and 0.737 m/s Walk and Carry. art/source/review/check_crew.gd checks this.
+- Do not call outfit.dress() on them. Its helmet band, scroll and pouch are fitted to the first miner's helmet and pack. Keep dress() for the Common miner. Tell art if you want tint or badge hooks on the new ones.
+- Clips, all looping except Discover: Idle, Mine, Walk, Run, Carry, Drill, Load, Unload, Operate, Celebrate, Discover (3 s, plays once), Rest. Move Run at 1.93 m/s. miner.glb now has the same twelve clips; its body, pickaxe, pivots, markers, five original clips and contact point match the kit 1 file. Its only new node is `Haul`.
+- Load expects a cart rim about 0.9 m high and 0.7 m ahead. Unload takes from a cart in front and sets down toward the camera. Operate throws a lever pivoting at x 0.42, y 0.30, z 0.24 in miner space. Load and Unload show their own ore lump (node `Haul`), so hide the cargo pile on `Load` during them.
+- Drill needs a tool_drill_* scene under `Pickaxe`, as in the tools section, with the drill's own Work clip. The Pickaxe node moves to the back in Run, Carry, Load, Unload, Operate and Discover, so swap the drill for a pickaxe or hide it there.
+
+Exceptions to contract v1, please confirm or object: heights are 1.49 to 1.76 m, not 1.6 m. All five are at or under the 4,000 triangle actor budget. miner.glb is 4,017 with the new 20-triangle `Haul`. Mythic and Epic add the emissive `Crystal` material. Checked in the game view on a desktop software renderer, not on a phone.
+
+## Special effects (from art, branch development/art)
+All twelve effect types in the brief are ready, 23 effects in total, behind one node. Names, options, lengths and costs are in art/source/MANIFEST.md under "Effects". Nothing in view, core, data or tests was changed.
+
+Quick start: `git apply art/source/integration/fx_hookup.patch`, against gameplay 1bbe88b. It only touches view/world.gd, and the eight headless test suites pass with it. It adds the pickaxe strike (instead of atmosphere.strike), ore flying into the cart, dust where the cart stops, an occasional trickle from the ceiling, the pickaxe upgrade flash and the shaft opening when a new depth is bought. It also holds the Sealed Cavern's Discover clip until the slabs break.
+
+Using it yourself: add `fx.tscn` at the world origin, then
+- `fx.play("rare_find", at, depth, {"tier": 1})` for one-shots, `var steam = fx.run("machine_steam", at, depth)` for effects that last until `steam.stop()`. `at` is in world metres; the ore face is (2.9, -3.1, 0.35).
+- `fx.rich = false` before adding it halves the particles and drops the effect lights. `fx.warm([...])` at load avoids a hitch on first use; rare_find, artifact_find and shaft_unlock need it most.
+- Not in the patch, because gameplay decides when they happen: `sale_burst` at (0, 0.6, 1.2) on a manual sale, `mineral_extract`, `rock_shatter`, `rare_find`, `artifact_find`, `upgrade_machine`, and the crystal, drill and machine effects.
+- Swap a machine model on `upgrade_machine`'s `swap` signal and a tool on `upgrade_tool`'s `peak` signal. Effects are reused, so connect with CONNECT_ONE_SHOT.
+- `rare_find` and `artifact_find` fly to `to` (relative to `at`). Read `leave` and `arrive` from the returned node, to time the name label and the counter. Interface text fits above the find, from about y -1.2 up.
+- Machine effects sit on the machine markers: steam and smoke on `Smoke`, grind on `Ore`, heat on the furnace `Lamp`, air on `Air`.
+- `rock_shatter` bursts 0.32 s in: change the deposit then, behind the flash.
+
+Known limits: not tested on a phone. At silver and sealed, the ore face sits about 0.15 m further right, so add that to x if the sparks look early.
+

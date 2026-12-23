@@ -145,6 +145,12 @@ func _draw() -> void:
 			plate(r,"172736",0)
 			plate(r.grow(-3),"c28a4e",0)
 			plate(r.grow(-6),"ffefcf",3)
+		"survey":
+			face(r,("1f6464" if not hot else "268378") if lit else "a39580","193941",6,3)
+			if heading:
+				words(heading,0,cy-2,22,HONEY,w,true)
+			else:
+				icon(badge,w/2,cy-2,32)
 		"mineral":
 			words(heading,2,cy-1,14 if compact else 17,HONEY if lit else "fff4d8",w-4,false,4)
 		"depth":

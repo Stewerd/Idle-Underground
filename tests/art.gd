@@ -44,7 +44,7 @@ func run() -> void:
 	for clip in ["Mine","Idle","Walk","Carry","Celebrate"]:
 		check(w.digging.has_animation(clip),clip)
 	check(w.miner.find_child("Pickaxe",true,false) != null,"pickaxe")
-	check(w.cart.position.z == 0 and not w.pile.visible and not w.crew.visible,"idle")
+	check(w.cart.position.z == 0 and not w.pile.visible and w.workshop.stations.is_empty(),"idle")
 	await capture("idle")
 	model.strike()
 	w.sync(model)
@@ -67,7 +67,7 @@ func run() -> void:
 	w.sync(model)
 	for i in 260:
 		w._process(1.0/60)
-	check(w.hauling.current_animation == "Carry" and w.cargo.visible,"porter")
+	check(w.workshop.stations[0].get_node("Operator").find_child("AnimationPlayer",true,false).current_animation=="Operate","crusher operator")
 	check(w.digging.current_animation == "Mine","auto mining")
 	await capture("porter")
 	model.deepest = 7
@@ -77,7 +77,7 @@ func run() -> void:
 		for i in 8:
 			for part in [w.rooms[i],w.deposits[i]]:
 				check(part.visible and part.can_process() and is_equal_approx(part.position.y,w.floor_y(i)),"room activation %d" % i)
-		for carrier in [w.pile,w.cargo,w.lift_load]:
+		for carrier in [w.pile,w.lift_load]:
 			check(carrier.mesh == w.loads[zone],"ore on %s" % carrier.name)
 		if zone > 0:
 			check(w.loads[zone] != w.loads[0],"stone fallback")

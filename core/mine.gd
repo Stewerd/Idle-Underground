@@ -1,6 +1,8 @@
 extends RefCounted
 
 signal changed
+const Floors = preload("res://core/floors.gd")
+var floors := Floors.new()
 var career := preload("res://core/career.gd").new()
 const Tuning = preload("res://data/tuning.gd")
 const CFG: Tuning = preload("res://data/mine.tres")
@@ -73,8 +75,49 @@ func buy(i: int) -> bool:
 	changed.emit()
 	return true
 
+func local_rate(z: int, track: int) -> int:
+	var base := rate(track) if z==zone else (CFG.standby_capacity if track>=Gear.CART else 0)
+	return base+floors.bonus(z,track)
+
+func upgrade_floor(track: int) -> bool:
+	if track<0 or track>=Floors.TRACKS or not levels[Gear.CREW]:
+		return false
+	if floors.level(zone,track)>=CFG.track_caps[track] or not wallet.spend(floors.price(zone,track)):
+		return false
+	floors.ranks[zone*Floors.TRACKS+track] += 1
+	changed.emit()
+	return true
+
+func claim_order() -> int:
+	if not floors.contract_ready(zone):
+		return 0
+	var reward := CFG.payouts[floors.claimed[zone]]*CFG.values[zone]
+	floors.delivered[zone] = 0
+	floors.claimed[zone] += 1
+	wallet.add(reward)
+	changed.emit()
+	return reward
+
+# Return distance to the cache. Negative codes distinguish invalid and exhausted digs.
+func probe(cell: int) -> int:
+	if cell<0 or cell>=Floors.CELLS or not floors.survey_ready(zone) or floors.dug[zone] & (1<<cell):
+		return -1
+	var distance := floors.distance(zone,cell)
+	floors.dug[zone] |= 1<<cell
+	if distance == 0 or floors.attempts(zone)>=CFG.survey_tries:
+		floors.dug[zone] = 0
+		floors.charge[zone] = 0
+		floors.rounds[zone] += 1
+		if distance == 0:
+			floors.collected[zone] = 1
+			wallet.add(CFG.survey_reward*CFG.values[zone])
+		else:
+			distance = -2
+	changed.emit()
+	return distance
+
 func strike() -> int:
-	var amount := mini(rate(Gear.PICK), CFG.storage - stock[0])
+	var amount := mini(local_rate(zone,Gear.PICK), CFG.storage - stock[0])
 	bins[zone][0] += amount
 	career.record(amount,0)
 	changed.emit()
@@ -101,28 +144,32 @@ func _cash() -> int:
 
 func advance(seconds: int) -> int:
 	var income := 0
-	var limits := [rate(Gear.CART),rate(Gear.LIFT),rate(Gear.MILL)]
+	# Mobile equipment serves the selected floor. Stationed crews keep a local line.
+	var lines: Array[PackedInt32Array] = []
+	var running := PackedInt32Array()
+	for j in deepest+1:
+		lines.append(PackedInt32Array([local_rate(j,2),local_rate(j,3),local_rate(j,4),local_rate(j,0)]))
+		if j == zone or lines[j][3] or bins[j][0]+bins[j][1]+bins[j][2]>0:
+			running.append(j)
 	for tick in range(seconds):
-		# Shared machinery drains inactive seams before the staffed face.
-		for i in range(2,-1,-1):
-			var capacity: int = limits[i]
-			for offset in range(1,deepest+2):
-				var j := (zone+offset) % (deepest+1)
-				if bins[j][i] == 0:
+		var mined := 0
+		for j in running:
+			var line := lines[j]
+			for i in range(2,-1,-1):
+				if not bins[j][i]:
 					continue
-				var moved := mini(bins[j][i],mini(capacity, CFG.storage-bins[j][i+1]))
+				var moved := mini(bins[j][i],mini(line[i], CFG.storage-bins[j][i+1]))
 				bins[j][i] -= moved
 				bins[j][i+1] += moved
-				if i == 2:
+				if i == 2 and moved:
 					refined[j] = mini(CFG.quota[j],refined[j]+moved)
-				capacity -= moved
-				if capacity == 0:
-					break
+					floors.record(j,moved)
+			var units := mini(CFG.storage-bins[j][0],line[3])
+			mined += units
+			bins[j][0] += units
 		if levels[Gear.CREW]:
 			income += _cash()
-			var mined := mini(CFG.storage-stock[0],rate(Gear.CREW))
 			career.record(0,mined)
-			bins[zone][0] += mined
 	changed.emit()
 	return income
 
@@ -134,7 +181,7 @@ func resume(now: int) -> int:
 	return earned
 
 func snapshot() -> Dictionary:
-	return {"v":4, "seal_seen":seal_seen, "style":style, "owned":owned, "narration":narration, "coached":coached, "career":career.snapshot(), "levels":levels, "bins":bins.duplicate(true), "wallet":wallet.snapshot(), "stamp":stamp, "sound":sound, "haptic":haptic, "zone":zone, "deepest":deepest, "refined":refined}
+	return {"v":5, "floors":floors.snapshot(), "seal_seen":seal_seen, "style":style, "owned":owned, "narration":narration, "coached":coached, "career":career.snapshot(), "levels":levels, "bins":bins.duplicate(true), "wallet":wallet.snapshot(), "stamp":stamp, "sound":sound, "haptic":haptic, "zone":zone, "deepest":deepest, "refined":refined}
 
 func restore(d: Dictionary) -> bool:
 	if d.get("v") == 1:
@@ -162,11 +209,15 @@ func restore(d: Dictionary) -> bool:
 	if not d.has("seal_seen"):
 		d = d.duplicate(true)
 		d.seal_seen = false
+	if d.get("v")==4:
+		d = d.duplicate(true)
+		d.v = 5
+		d.floors = Floors.new().snapshot()
 	var template := snapshot()
 	for key in template:
 		if typeof(d.get(key)) != typeof(template[key]):
 			return false
-	if d.v != 4 or d.levels.size() != levels.size() or d.bins.size() != bins.size() or d.refined.size() != bins.size():
+	if d.v != 5 or d.levels.size() != levels.size() or d.bins.size() != bins.size() or d.refined.size() != bins.size():
 		return false
 	if d.zone < 0 or d.zone > d.deepest or d.deepest >= bins.size() or d.stamp < 0:
 		return false
@@ -185,10 +236,14 @@ func restore(d: Dictionary) -> bool:
 		return false
 	if not (d.owned & 1) or not (d.owned & (1 << d.style)):
 		return false
+	var local := Floors.new()
+	if not local.restore(d.floors,d.deepest) or (d.levels[0]==0 and local.ranks.count(0)!=local.ranks.size()):
+		return false
 	var candidate := preload("res://core/wallet.gd").new()
 	if not candidate.restore(d.wallet) or not career.restore(d.career):
 		return false
 	wallet = candidate
+	floors = local
 	levels = d.levels.duplicate()
 	bins = d.bins.duplicate(true)
 	refined = d.refined.duplicate()

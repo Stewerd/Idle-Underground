@@ -8,8 +8,8 @@ var legacy_path := ""
 
 func _init(slot: String = "", legacy: String = "") -> void:
 	if slot.is_empty():
-		slot = "mine_v4_"
-		legacy = "mine"
+		slot = "mine_v5_"
+		legacy = "mine_v4_" if FileAccess.file_exists("user://mine_v4_0") or FileAccess.file_exists("user://mine_v4_1") else "mine"
 	if not legacy.is_empty():
 		legacy_path = ProjectSettings.globalize_path("user://" + legacy)
 	path = ProjectSettings.globalize_path("user://" + slot)

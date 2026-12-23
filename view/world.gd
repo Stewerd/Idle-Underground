@@ -34,14 +34,21 @@ const ATMOSPHERE := preload("res://art/runtime/atmosphere/atmosphere.tscn")
 var atmosphere: Node3D
 const Outfit = preload("res://view/outfit.gd")
 var kit := Outfit.new()
-var porter_kit := Outfit.new()
+var workshop := preload("res://view/workshop.gd").new()
+var watching := -1
+var tool_rank := 0
+var tool_holder: MeshInstance3D
+var rusty: Mesh
+var tool: Node3D
+var tool_player: AnimationPlayer
+var cart_tier := 1
+var lift_tier := 1
+const TOOLS := ["","pickaxe_iron","pickaxe_steel","drill_mechanical","drill_industrial"]
 var foreground := false
 var miner: Node3D
 var cart: Node3D
 var lift: Node3D
-var crew: Node3D
 var pile: Node3D
-var cargo: Node3D
 var lift_load: Node3D
 var anchor: Node3D
 var wheel: Node3D
@@ -50,14 +57,12 @@ var refining: AnimationPlayer
 var digging: AnimationPlayer
 var rolling: AnimationPlayer
 var hoist: AnimationPlayer
-var hauling: AnimationPlayer
 var swing := -1.0
 var again := false
 var staffed := false
 var cycle := 0.0
 var work_left := 0.0
 const CART_START := 0.9
-var stride := 0.0
 var camera := Camera3D.new()
 var clock := 0.0
 var impact := 0.0
@@ -116,17 +121,13 @@ func _ready() -> void:
 	kit.dress(miner,0)
 	digging = player(miner,"Idle")
 	digging.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	crew = put("miner",Vector3(-2.4,FLOOR_Y,1.02))
-	porter_kit.dress(crew,3)
-	hauling = player(crew,"Walk")
-	crew.hide()
+	tool_holder = miner.find_child("Pickaxe",true,false) as MeshInstance3D
+	rusty = tool_holder.mesh
+	add_child(workshop)
 	cart = put("cart",Vector3(CART_START,FLOOR_Y,0))
 	rolling = player(cart,"Idle")
 	pile = cart.find_child("LoadPile",true,false)
 	pile.hide()
-	cargo = pile.duplicate() as Node3D
-	crew.find_child("Load",true,false).add_child(cargo)
-	cargo.transform = Transform3D.IDENTITY.scaled(Vector3.ONE*0.48)
 	lift = put("lift",Vector3(-4,FLOOR_Y,0))
 	hoist = player(lift,"Idle")
 	lift_load = pile.duplicate() as Node3D
@@ -204,9 +205,9 @@ func sync(m) -> void:
 			show_room(i,i <= deepest)
 	if selected != active_zone:
 		active_zone = selected
-		for load_node in [pile,cargo,lift_load]:
+		for load_node in [pile,lift_load]:
 			load_node.mesh = loads[selected]
-		for actor in [miner,crew,cart,lift]:
+		for actor in [miner,cart,lift]:
 			actor.position.y = floor_y(selected)
 		ore_light.position.y = floor_y(selected)+1.25
 		cycle = 0.0
@@ -220,9 +221,56 @@ func sync(m) -> void:
 		ore_light.light_color = Color(LIGHT_TINT[selected])
 		impact = 0
 	staffed = m.levels[0] > 0
-	crew.visible = staffed
+	workshop.sync(m)
+	equipment(m)
 	if m.stock[0]+m.stock[1]+m.stock[2] > 0:
 		work_left = 1.0
+
+func equipment(m: RefCounted) -> void:
+	var rank: int = m.floors.level(active_zone,1)
+	if rank != tool_rank:
+		if tool:
+			tool.hide()
+			tool.queue_free()
+			tool = null
+			tool_player = null
+		tool_rank = rank
+		tool_holder.mesh = rusty if rank==0 else null
+		if rank:
+			tool = load("res://art/runtime/tool_"+TOOLS[rank]+".glb").instantiate()
+			tool_holder.add_child(tool)
+			for mesh in tool.find_children("*","MeshInstance3D",true,false):
+				mesh.layers = 2
+			if rank>=3:
+				tool_player = player(tool,"Work" if swing>=0 else "Idle")
+		swing = -1
+		again = false
+		digging.play("Idle")
+	var next_cart := 1+mini(2,ceili(m.floors.level(active_zone,2)/2.0))
+	var next_lift := 1+mini(2,ceili(m.floors.level(active_zone,3)/2.0))
+	if next_cart != cart_tier or next_lift != lift_tier:
+		refining.pause()
+		cycle = 0.0
+		if next_cart != cart_tier:
+			cart_tier = next_cart
+			cart.hide()
+			cart.queue_free()
+			cart = put_scene("res://art/runtime/cart%d.glb"%cart_tier,Vector3(CART_START,floor_y(active_zone),0)) if cart_tier>1 else put("cart",Vector3(CART_START,floor_y(active_zone),0))
+			rolling = player(cart,"Idle")
+			pile = cart.find_child("LoadPile",true,false)
+			pile.mesh = loads[active_zone]
+			pile.hide()
+		if next_lift != lift_tier:
+			lift_tier = next_lift
+			lift.hide()
+			lift.queue_free()
+			lift = put_scene("res://art/runtime/lift%d.glb"%lift_tier,Vector3(-4,floor_y(active_zone),0)) if lift_tier>1 else put("lift",Vector3(-4,floor_y(active_zone),0))
+			hoist = player(lift,"Idle")
+			anchor = lift.find_child("Cable",true,false)
+			lift_load = pile.duplicate() as Node3D
+			lift.find_child("Load",true,false).add_child(lift_load)
+			lift_load.transform = Transform3D(Basis.IDENTITY,Vector3(0,0.09,0))
+			lift_load.hide()
 
 func focus(index: int) -> void:
 	target = index
@@ -230,7 +278,9 @@ func focus(index: int) -> void:
 func hit() -> void:
 	if swing < 0:
 		swing = 0
-		digging.play("Mine",0.06)
+		digging.play("Drill" if tool_player else "Mine",0.06)
+		if tool_player:
+			tool_player.play("Work")
 	else:
 		again = true
 
@@ -249,7 +299,7 @@ func animate_miner(delta: float) -> void:
 			var burst := rooms[active_zone].find_child(id,true,false) as GPUParticles3D
 			if burst:
 				burst.restart()
-	var length := digging.get_animation("Mine").length
+	var length := digging.get_animation("Drill" if tool_player else "Mine").length
 	if swing >= length:
 		if again or staffed:
 			swing = fmod(swing,length)
@@ -257,6 +307,8 @@ func animate_miner(delta: float) -> void:
 		else:
 			swing = -1
 			digging.play("Idle",0.1)
+			if tool_player:
+				tool_player.play("Idle")
 
 func machinery(delta: float) -> void:
 	var moving := staffed or work_left > 0 or cycle > 0
@@ -284,15 +336,6 @@ func machinery(delta: float) -> void:
 	var b := to_local(wheel.global_position)
 	wire.position = (a+b)*0.5
 	wire.basis = Basis(Quaternion(Vector3.UP,(b-a).normalized())).scaled_local(Vector3(1,a.distance_to(b),1))
-	if staffed:
-		stride = fmod(stride+delta*WALK_SPEED,6.0)
-		var returning := stride >= 3
-		crew.position.x = -2.4+minf(stride,6.0-stride)
-		crew.rotation.y = PI if returning else 0.0
-		cargo.visible = returning
-		var clip := "Carry" if returning else "Walk"
-		if hauling.current_animation != clip:
-			hauling.play(clip,0.08)
 
 func _process(delta: float) -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
@@ -301,7 +344,13 @@ func _process(delta: float) -> void:
 	var width := maxf(10.6, ratio * (9.4 if target < 0 else 5.2))
 	var close_up := target == 2 or foreground
 	var focus_x := 0.0
-	if close_up:
+	if watching >= 0 and workshop.stations.has(watching):
+		var station: Node3D = workshop.stations[watching]
+		focus_x = station.position.x-0.18
+		center = station.position.y+0.68
+		width = maxf(3.25,ratio*2.6)
+		close_up = false
+	elif close_up:
 		center = floor_y(active_zone)+1.09
 		focus_x = 1.83
 		width = maxf(3.48,ratio*2.85)
@@ -315,7 +364,8 @@ func _process(delta: float) -> void:
 		if deepest > 0:
 			bottom -= (top-bottom)*overview_inset/(1.0-overview_inset)
 		center = (top+bottom)*0.5
-		width = maxf(11.0,ratio*(top-bottom))
+		focus_x = workshop.width*0.5
+		width = maxf(11.0+workshop.width,ratio*(top-bottom))
 	var weight := 1.0 if delta == 0 else 1.0-exp(-7*delta)
 	var prev_x := camera.position.x-camera.basis.z.x*23
 	camera.rotation.y = lerp_angle(camera.rotation.y,0.31 if close_up else 0.06,weight)
