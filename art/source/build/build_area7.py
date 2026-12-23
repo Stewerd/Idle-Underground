@@ -39,7 +39,7 @@ def sector(n, r0, r1, a0, a1, depth, z, tint, gap=.018, k=3, bevel=.02):
         g = math.degrees(gap / r)
         for i in seq: a = math.radians(a0 + g + (a1 - a0 - 2 * g) * i / k); P.append((math.cos(a) * r, math.sin(a) * r))
     n.extrude(P, depth, (DC[0], DC[1], z), "Rock", "rock", tint, bevel=bevel, jitter=.10, sharp=30)
-RUNES = [[(0, -1, 0, 1), (0, 1, .7, .4), (0, 0, -.6, .5)], [(-.6, -.9, .6, -.9), (-.6, -.9, 0, 0), (.6, -.9, 0, 0), (0, 0, 0, .9), (-.4, .55, .4, .55)], [(0, -1, 0, -.2), (-.6, .3, 0, 1), (0, 1, .6, .3), (.6, .3, 0, -.2), (0, -.2, -.6, .3)], [(-.5, -1, -.5, .5), (-.5, .5, .5, 1), (.5, 1, .5, -.4), (-.1, -1, .5, -.4)], [(-.6, .9, .6, .9), (0, .9, 0, -.9), (-.5, -.1, 0, -.5), (.5, -.1, 0, -.5)]]
+RUNES = [[(0, -1, 0, 1), (0, 1, .7, .4), (0, 0, -.6, .5)], [(-.6, -.9, .6, -.9), (-.6, -.9, 0, 0), (.6, -.9, 0, 0), (0, 0, 0, .9), (0, .45, .5, .9)], [(0, -1, 0, -.2), (-.6, .3, 0, 1), (0, 1, .6, .3), (.6, .3, 0, -.2), (0, -.2, -.6, .3)], [(-.5, -1, -.5, .5), (-.5, .5, .5, 1), (.5, 1, .5, -.4), (-.1, -1, .5, -.4)], [(-.6, .9, .6, .9), (0, .9, 0, -.9), (-.5, -.1, 0, -.5), (.5, -.1, 0, -.5)]]
 def rune(n, i, at, s, ang=0, mat="Crystal2", tint="cy", w=.17):
     """Unexplained marking, inlaid and glowing. An invented script with no real-world source."""
     ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
@@ -88,9 +88,9 @@ for pts in ([(-4.75, .5), (-4.3, 1.3), (-4.5, 2.2), (-3.9, 3.0)], [(2.5, 2.9), (
 class Flat:                                                # bedrock front plane belongs to surround.glb
     @staticmethod
     def z(x, y, start=0): return 1.50
-for pts, m, t in (([(-1.2, -.06), (-.95, -.5), (-1.25, -.95), (-1.05, -1.6)], "Crystal2", "cy"), ([(.4, -.05), (.15, -.45), (.45, -.9), (.3, -1.35)], "Crystal", "vio"), ([(3.1, -.05), (3.35, -.45), (3.0, -.9), (3.2, -1.65)], "Crystal", "vio"), ([(-3.6, -.10), (-3.3, -.5), (-3.5, -.85)], "Crystal2", "cy")): crack(R, Flat, pts, .08, t, m, branch=.45, wob=.07)
+for pts, m, t in (([(-1.2, -.06), (-1.0, -.35), (-1.15, -.62)], "Crystal2", "cy"), ([(.4, -.05), (.15, -.35), (.35, -.62), (.25, -.85)], "Crystal", "vio"), ([(3.1, -.05), (3.3, -.4), (3.05, -.8), (3.2, -1.1)], "Crystal", "vio"), ([(-3.6, -.10), (-3.3, -.5), (-3.5, -.85)], "Crystal2", "cy")): crack(R, Flat, pts, .08, t, m, branch=.45, wob=.07)
 for i, (x, y) in enumerate(((-3.62, 2.75), (-4.25, 1.75), (-3.75, .85))): rune(R, i + 1, (x, y, SF.z(x, y, -.9) + .05), .17, J(-6, 6), "Crystal2", "cy", .15)
-for i, (x, y) in enumerate(((3.35, 2.1), (3.8, 2.45), (4.2, 2.15))): R.box((.36, .44, .10), (x, y, -1.12), "Rock", "rock", "door_lo", bevel=.03, r=(0, 0, J(-6, 6))); rune(R, i, (x, y, -1.055), .11, 0, "Crystal2", "cy", .17)
+for i, (x, y) in enumerate(((3.35, 2.1), (3.8, 2.45), (4.2, 2.15))): R.box((.36, .44, .10), (x, y, -.92), "Rock", "rock", "door_lo", bevel=.03, r=(0, 0, J(-6, 6))); rune(R, i, (x, y, -.855), .11, 0, "Crystal2", "cy", .17)
 
 # --- The last expedition: camp left in a hurry -------------------------------------------------------------------------------
 lx, ly, lz = LAN.pivot; R.rod((lx, ly + .02, lz), (lx, 3.45, lz), .012, 4, tint="iron_dark"); LAN.rod((lx, ly, lz), (lx, ly - .12, lz), .01, 4, tint="iron_dark"); lantern(LAN, (lx, ly - .34, lz), 1.5, .02)

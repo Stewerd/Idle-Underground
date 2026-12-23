@@ -17,13 +17,19 @@ var ratio := -1.0
 var compact := false
 var paid := false
 var active := false
+var accent := ""
+var coached := false:
+	set(v):
+		if coached != v:
+			coached = v
+			queue_redraw()
 var passive := false
 
 func _init() -> void:
 	if not heavy:
 		heavy = SystemFont.new()
 		heavy.font_names = PackedStringArray(["Segoe UI","Noto Sans","Arial"])
-		heavy.font_weight = 780
+		heavy.font_weight = 710
 	for key in ["normal","hover","pressed","disabled","focus","hover_pressed"]:
 		add_theme_stylebox_override(key,StyleBoxEmpty.new())
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
@@ -102,20 +108,17 @@ func _draw() -> void:
 		cy += 2
 	match kind:
 		"wood":
-			plate(r,"42242b",0)
-			plate(r.grow(-2),"76402c",0)
-			for j in range(4,int(h),18):
-				draw_rect(Rect2(2,j,w-4,15),Color("81442f" if j%4==0 else "854931"))
-				draw_line(Vector2(2,j),Vector2(w-2,j),Color("a65a3b"),2)
-				for k in range(0,int(w),90):
-					var x := k+8+sin(j*k)*8
-					draw_line(Vector2(x,j+9),Vector2(x+55,j+7),Color("713b2e"),1.5)
-			draw_rect(Rect2(2,h-4,w-4,3),Color("61302a"))
+			plate(r,"452b2a",0)
+			plate(r.grow(-2),"63392e",0)
+			draw_rect(Rect2(0,2,w,2),Color("a76945"))
+			draw_rect(Rect2(0,h-4,w,2),Color("341e23"))
 		"paper":
-			plate(r,"59352a",0)
-			plate(r.grow(-3),"dd9e58",0)
-			plate(r.grow(-7),"fff0c9",5,2,"a66842")
-			plate(r.grow(-12),"ffffff00",3,1,"edc585")
+			plate(r,"65392d",0)
+			plate(r.grow(-3),"e8b676",0)
+			plate(r.grow(-6),"fff1d3",3)
+		"zoom":
+			plate(r.grow(-2),"221c26df",7,1,"e3cba7")
+			words(heading,4,cy,14,HONEY if hot else "ffefc9",w-8,true)
 		"brand":
 			icon("pick",26,cy,48)
 			words("IDLE",54,cy-12,18,"fff4cf",w-56,false,5)
@@ -125,15 +128,18 @@ func _draw() -> void:
 			icon("coin",22,cy,43)
 			words(heading,45,cy-1,20,"fff1ad",w-54,true)
 		"nav":
-			face(r,HONEY if lit else ("fff0b5" if hot else "eac185"),"b7662b" if lit else "9e5938",10,5)
+			if lit:
+				face(r,HONEY,"b7662b",9,4)
+			elif hot:
+				plate(r,"814f36",7)
 			if lit:
 				plate(Rect2(w*0.25,3,w*0.5,3),"fff1a1",2)
 			if compact:
 				icon(badge,w/2,cy-10,36 if lit else 32)
-				words(heading,2,h-17,13,INK,w-4,true)
+				words(heading,2,h-17,13,INK if lit else CREAM,w-4,true)
 			else:
 				icon(badge,32,cy-2,47 if lit else 41)
-				words(heading,60,cy-3,20,INK,w-73,true)
+				words(heading,60,cy-3,19,INK if lit else CREAM,w-73,true)
 			if active:
 				plate(Rect2(w-22,1,21,21),"ec5941",5,2)
 				words("!",w-22,10,14,"ffffff",21,true)
@@ -184,8 +190,10 @@ func _draw() -> void:
 			words(value,w-93,cy-9,14,"277663",91,true)
 			meter(Rect2(1,cy+5,w-2,12))
 		"entry":
-			face(r,"fff7df" if not hot else "ffebae","d99b5a",8,3)
+			plate(r.grow(-1),"fffbec" if not hot else "ffebae",7,1,"dab57e")
 			icon(badge,27,cy-1,minf(42,h-8))
+			if accent:
+				plate(Rect2(10,h-9,33,5),accent,2)
 			var cost_w := clampf(w*0.29,78,112) if value else 0.0
 			var limit := w-65-cost_w
 			words(heading,53,cy-10 if note else (cy-8 if ratio >= 0 else cy-2),16 if compact else 18,INK,limit)
@@ -201,5 +209,7 @@ func _draw() -> void:
 				meter(Rect2(54,h-19,limit,8))
 		"hint":
 			words(heading,0,cy,13,"744637",w,true)
+	if coached:
+		plate(r.grow(-1),"ffffff00",8,3,"13aa89")
 	if has_focus() and not passive:
 		plate(r.grow(-2),"ffffff00",7,2,"fff4aa")

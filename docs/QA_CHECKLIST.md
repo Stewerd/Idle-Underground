@@ -8,3 +8,5 @@ Run tests/art.gd headless for kit validation. Use --resolution 780x540 --script 
 
 
 Run tests/layout.gd with --resolution 1280x800 and --resolution 400x820. Append -- --shots to capture all seven menu states graphically. Test window resize, F11, number keys, scrolling over the world versus menus and save recovery across restarts. Unzip the Windows artifact before launching.
+
+Run tests/detail.gd for first shift, outfit prices, ownership, v3 migration and corruption rejection. With an audio device, add -- --voice --shots and confirm narration starts, ends and sounds clear. Check silent fallback, Skip, Settings replay and Z. Verify phone thermal performance before release.

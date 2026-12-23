@@ -1,6 +1,15 @@
 --- a/view/world.gd
 +++ b/view/world.gd
-@@ -45,6 +45,7 @@
+@@ -14,6 +14,8 @@
+ 	"cart": preload("res://art/runtime/cart.glb"),
+ 	"lift": preload("res://art/runtime/lift.glb")
+ }
++const ATMOSPHERE := preload("res://art/runtime/atmosphere/atmosphere.tscn")
++var atmosphere: Node3D
+ const Outfit = preload("res://view/outfit.gd")
+ var kit := Outfit.new()
+ var porter_kit := Outfit.new()
+@@ -47,6 +49,7 @@
  var impact := 0.0
  var target := -1
  var deposits: Array[Node3D] = []
@@ -8,7 +17,36 @@
  var active_zone := 0
  var ore_light := OmniLight3D.new()
  
-@@ -112,9 +113,15 @@
+@@ -104,25 +107,9 @@
+ 	camera.keep_aspect = Camera3D.KEEP_WIDTH
+ 	camera.rotation = Vector3(-0.15,0.06,0)
+ 	camera.position = Vector3(0,-0.5,0) + camera.basis.z * 23
+-	var env := Environment.new()
+-	env.background_mode = Environment.BG_COLOR
+-	env.background_color = Color("a4dada")
+-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+-	env.ambient_light_color = Color("e1eaff")
+-	env.ambient_light_energy = 0.67
+-	camera.environment = env
+-	var sun := DirectionalLight3D.new()
+-	sun.rotation_degrees = Vector3(-47,-33,0)
+-	sun.light_color = Color("ffebce")
+-	sun.light_energy = 1.32
+-	sun.light_cull_mask = 1
+-	add_child(sun)
+-	var fill := DirectionalLight3D.new()
+-	fill.light_cull_mask = 2
+-	fill.rotation_degrees = Vector3(-30,25,0)
+-	fill.light_color = Color("d3d6e2")
+-	fill.light_energy = 0.42
+-	add_child(fill)
++	atmosphere = ATMOSPHERE.instantiate()
++	add_child(atmosphere)
++	camera.environment = atmosphere.environment
+ 	var floor_origin := Vector3(0,FLOOR_Y,0)
+ 	put("backdrop",Vector3.ZERO)
+ 	var hq := put("hq",Vector3.ZERO)
+@@ -130,9 +117,15 @@
  	refining = player(hq,"Refine")
  	refining.pause()
  	put("surround",floor_origin)
@@ -25,7 +63,7 @@
  		var seam := Node3D.new()
  		seam.position = floor_origin
  		add_child(seam)
-@@ -160,8 +167,19 @@
+@@ -180,8 +173,19 @@
  	add_child(ore_light)
  	_process(0)
  
@@ -46,8 +84,8 @@
  	n.position = at
  	add_child(n)
  	if at.y < 0:
-@@ -253,9 +271,9 @@
- func sync(m) -> void:
+@@ -274,9 +278,10 @@
+ 	kit.finish(m.style)
  	var selected := clampi(m.zone,0,mini(m.deepest,PALETTES.size()-1))
  	if selected != active_zone:
 -		deposits[active_zone].hide()
@@ -55,13 +93,15 @@
  		active_zone = selected
 -		deposits[active_zone].show()
 +		show_room(active_zone,true)
- 		atmosphere.show_area(selected)
++		atmosphere.show_area(selected)
  		ore_light.light_color = Color(PALETTES[selected][4])
  		impact = 0
-@@ -285,6 +303,10 @@
+ 	staffed = m.levels[0] > 0
+@@ -304,6 +309,11 @@
+ 	swing += delta
  	if before < CONTACT and swing >= CONTACT:
  		impact = 1
- 		atmosphere.strike()
++		atmosphere.strike()
 +		for id in ["HitChips","HitSparks"]:
 +			var burst := rooms[active_zone].find_child(id,true,false) as GPUParticles3D
 +			if burst:
@@ -69,3 +109,12 @@
  	var length := digging.get_animation("Mine").length
  	if swing >= length:
  		if again or staffed:
+@@ -375,7 +385,7 @@
+ 	impact = maxf(0,impact-delta*3.6)
+ 	animate_miner(delta)
+ 	machinery(delta)
+-	sparks.visible = impact > 0
++	sparks.visible = false
+ 	sparks.position = Vector3(2.8,FLOOR_Y+0.91,0.45)
+ 	sparks.position.y -= 0.36*(1-impact)*(1-impact)
+ 	sparks.scale = Vector3.ONE * maxf(0.01,0.7*(1-impact))

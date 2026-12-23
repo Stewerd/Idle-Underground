@@ -31,7 +31,7 @@ func run() -> void:
 		for b in screen.actions:
 			verify(b.size.x <= screen.scroll.size.x+1 and b.size.y>=47,"button sizing")
 		if capture:
-			await create_timer(0.24).timeout
+			await create_timer(0.8).timeout
 			await RenderingServer.frame_post_draw
 			var shot := root.get_texture().get_image()
 			shot.save_png("res://tools/studio/"+prefix+str(i)+".png")

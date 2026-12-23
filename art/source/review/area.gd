@@ -1,6 +1,6 @@
 # Area review through the real gameplay view: world.gd's camera, lights and motion, showing one area.
 # Needs integration/world_hookup.patch and integration/areas_hookup.patch applied (use a copy of the project).
-# godot --path . --rendering-method mobile --script art/source/review/area.gd -- area=1 out=/tmp/a.png [size=1500x860] [target=-1|0|1] [t=2.0] [hit] [frames=N] [zoom=x,y,width]
+# godot --path . --rendering-method mobile --script art/source/review/area.gd -- area=1 out=/tmp/a.png [size=1500x860] [target=-1|0|1] [t=2.0] [hit] [frames=N] [zoom=x,y,width] [clip=Discover]
 extends SceneTree
 var opt := {"area": "1", "out": "/tmp/area.png", "size": "1500x860", "target": "1", "t": "2.0"}
 
@@ -20,6 +20,8 @@ func _run() -> void:
 	g.focus(int(opt.target))
 	var players := area.find_children("*", "AnimationPlayer", true, false)
 	for p in players: p.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if opt.has("clip"):
+		for p in players: if p.has_animation(opt.clip): p.play(opt.clip)
 	for i in 60: g._process(.1)
 	if opt.has("zoom"):
 		var z := (opt.zoom as String).split(","); g.camera.size = float(z[2]); g.camera.position = Vector3(float(z[0]), g.FLOOR_Y + float(z[1]), 0) + g.camera.basis.z * 23
@@ -32,7 +34,7 @@ func _run() -> void:
 			var before: float = g.impact; g._process(1.0 / 24)
 			if g.impact > before:
 				for b in burst: if b: b.restart()
-			for p in players: p.advance(1.0 / 24)
+			for p in players: p.advance(float(opt.get("speed", "1")) / 24)
 			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 			await process_frame; await process_frame
 			vp.get_texture().get_image().save_jpg("%s%04d.jpg" % [opt.out, f], .92)

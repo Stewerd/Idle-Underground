@@ -42,5 +42,10 @@ Each depth index has a room scene, its room model and an ore face. `area<N>.tscn
 |---|---|---|---|---|---|---|---|
 | 1 | Coal Deposit, 10 m | build_area1.py | area1.tscn, area1.glb, deposit1.glb | 23,766 / 1,320 | Work 2.0 s: fan, flywheel, crank, piston, canary | Crystal (ember glow) | Review |
 | 2 | Copper Cavern, 20 m | build_area2.py | area2.tscn, area2.glb, deposit2.glb | 24,799 / 4,418 | Work 4.0 s: water wheel, gears, bucket hoist, hook | Water | Review |
+| 3 | Iron Veins, 35 m | build_area3.py | area3.tscn, area3.glb, deposit3.glb | 20,380 / 846 | Work 8.0 s: magnet crane, crusher drums, drop hammer, ladle, ingots, beacon | Crystal, Crystal2, Beacon, Water | Review |
+| 4 | Silver Chamber, 50 m | build_area4.py | area4.tscn, area4.glb, deposit4.glb | 19,328 / 2,126 | Work 6.0 s: beam pump, rowing boat | Crystal, Crystal2, Paint, lake shader in the scene | Review |
+| 5 | Golden Cavern, 65 m | build_area5.py | area5.tscn, area5.glb, deposit5.glb | 24,780 / 2,050 | Work 4.0 s: trommel, pinion, sluice wheel, governor, chandelier, scale | Crystal, Water | Review |
+| 6 | Ancient Excavation, 80 m | build_area6.py | area6.tscn, area6.glb, deposit6.glb | 24,772 / 2,524 | Work 16.0 s: ring relic, winch and idol, lantern, flames | Crystal | Review |
+| 7 | Sealed Cavern, 100 m | build_area7.py | area7.tscn, area7.glb, deposit7.glb | about 18,000 / 1,238 | Work 12.0 s: door rings, floating crystal, shards, lantern. Discover 6.0 s, plays once | Crystal, Crystal2 | Review |
 
 Rebuild: `python3 art/source/build/build_area<N>.py` (room and scene), the same with `deposit` (ore face), then Godot import, `import_areas.py`, import again. Coloured light and depth haze are painted into vertex colour by `areakit.py`. Check with `check_areas.gd` and `area.gd` in art/source/review.
