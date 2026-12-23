@@ -335,7 +335,6 @@ def tier3():
         # relief valves on the crown
         v = Vector((sx * .56, 1.115, .05)); B.cyl(.050, .04, v, n=10, tint="iron_dark"); B.cyl(.022, .06, v + Vector((0, .04, 0)), n=8, tint="copper")
         n = R.bone("Cap" + nm, v + Vector((-.03, .075, 0)), Work=lambda t, k=(0 if sx < 0 else .5): dict(rot=(0, 0, 32 * max(0, math.sin(TAU * (2 * t + k))) ** 2))); n.cyl(.036, .014, v + Vector((0, .078, 0)), n=8, tint="brass")
-        for i in range(2): pass
         puffs(R, "Puff" + nm, tuple(v + Vector((.01, .10, 0))), 2, .12, .18, .07 * sx, 2)
     for x in (-.28, .28): B.box((.10, .035, .16), (x, 1.135, .0), "Iron", "plate", "brass", bevel=.008)
     B.cyl(.022, .50, (0, 1.142, .0), n=8, tint="copper", strip="plate", r=(0, 0, 90))
