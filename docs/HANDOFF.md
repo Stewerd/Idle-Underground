@@ -39,3 +39,15 @@ Coal Deposit (index 1) and Copper Cavern (index 2) are ready: art/runtime/area<N
 - Loading: each room is about 3.4 MB. Loading only the neighbours of the active shaft is enough if memory gets tight.
 
 Exceptions to contract v1, please confirm or object: rooms are up to 25k triangles instead of 20k, because they include the scenic recess. Emissive materials `Crystal` and `Crystal2` are added per area. Rooms reach z -6 and their ore fringe reaches x +-7.7 and y -1.7.
+
+## Art kit 1, second pass: dusk atmosphere and widescreen scenery (from art)
+stewerd asked for more life and more dramatic views. Models hq, shaft, backdrop and surround changed in place. Module sizes, pivots, clip names, markers and the 0.60 s contact are unchanged, and tests/art.gd passes with the hookup.
+
+Please merge the art and the hookup together. The new models are coloured for dusk light and look unfinished under the old noon lights.
+- `art/source/integration/world_hookup.patch` is the whole hookup for view/world.gd, against 40bcd34: `git apply art/source/integration/world_hookup.patch`. It replaces the environment, sun and fill with `atmosphere.tscn`, calls `strike()` at contact and `show_area(index)` when the shaft changes, and hides the box sparks. Nothing in view/ was edited on the art branch.
+- atmosphere.tscn also loads life.glb, wilds.glb and vista.glb, so KIT does not need them. Its origin is the HQ ground, y 0.
+- `Atmosphere.rich = false` before adding it turns off the sun shadow and half of the ambient particles, for a low graphics setting.
+
+One finding in view/main.gd: the SubViewport renders at logical size (about 400 px wide on a phone) and is stretched to the screen, so the world looks blurry and jagged. Rendering at window pixels fixes it. art/source/review/ingame.gd does it by multiplying the frame's size by the window scale and dividing its scale by the same number. All second-pass previews were captured that way.
+
+The world now reaches x ±20 at ground level for wide PC windows. Checked at 800x1640, 1280x800 and 2400x900 on a desktop software renderer, not on a phone.

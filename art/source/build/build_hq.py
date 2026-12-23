@@ -16,6 +16,56 @@ def home(): H.base = Matrix.Identity(4)
 def shade(c, n, k=.05): q = .86 + .14 * n.y + rnd.uniform(-k, k); return tuple(min(1, v * q) for v in c)
 
 
+PAL.update({k: hexc(v) for k, v in dict(roof_teal="2c9a9c", roof_coral="e8694e", roof_plum="8a4c94", roof_rose="c9566e", roof_slate="4d6fa0", moss="8fae4e", roof_teal2="4fb8a6", roof_plum2="a866a4").items()})
+
+
+def rail_line(n, x0, x1, z, gauge=.62, step=.42):
+    """Track for the street: same gauge and height as the shaft rails, unbevelled sleepers to save triangles."""
+    x = x0 + .12
+    while x < x1: n.box((.15, .05, gauge + .34), (x, .025, z), tint="timber_old", bevel=0, r=(0, rnd.uniform(-5, 5), 0)); x += step
+    for s in (-1, 1):
+        n.box((x1 - x0, .035, .035), ((x0 + x1) / 2, .068, z + s * gauge / 2), "Iron", "steel", "iron", bevel=0); n.box((x1 - x0, .02, .06), ((x0 + x1) / 2, .094, z + s * gauge / 2), "Iron", "steel", "steel", bevel=.006)
+
+
+def story_roof(n, w, d, h, at_, tint, over=.14, k=5, t=.05, board="ochre_dark", tint2=None, wall=None, moss=0, flare=1.32, finial=True):
+    """Storybook roof, ridge along Z: flared eaves, stepped uneven shingle courses, curved bargeboards. at_ = eave centre."""
+    old = n.base; n.base = old @ Matrix.Translation(at_); drop = .10 * h + .03; W = w / 2 + over
+    P = lambda q: Vector((W * (1 - q), (h + drop) * q ** flare - drop, 0))
+    for s in (-1, 1):
+        for i in range(k):
+            a, b = P(i / k), P(min(1, (i + 1.28) / k)); a.x *= s; b.x *= s; v = b - a; ang = math.degrees(math.atan2(v.y, v.x)); m = (a + b) / 2; jz = rnd.uniform(-.02, .035)
+            col = PAL["moss"] if i < moss and rnd.random() < .7 else PAL[tint2] if tint2 and i % 2 else PAL[tint]
+            up = Vector((-v.y, v.x, 0)).normalized() * (1 if s < 0 else -1); up = up if up.y > 0 else -up
+            n.box((v.length, t, d + 2 * over + jz), m + up * (t * .55) + Vector((0, 0, jz * .4)), strip="shingle", tint=col, r=(0, 0, ang + s * 2.5), bevel=0, axis=2, label="roof", jitter=.10)
+        Z = d / 2 + over + .012
+        for i in range(4):
+            a, b = P(i / 4), P((i + 1) / 4); a.x *= s; b.x *= s; n.beam(a + Vector((0, -.01, Z)), b + Vector((0, -.01, Z)), .075, .045, tint=board, bevel=0)
+        n.rock((.10, .10, .07), P(0) * 1 + Vector((-W + s * W, .0, Z)), board, n=8, mat="Timber", strip="beam")
+    n.box((.10, .08, d + over * 2 + .07), (0, h + t, 0), tint=board, bevel=.018)
+    if finial: n.lathe([(.028, 0), (.05, .06), (0, .17)], (0, h + t + .03, d / 2 + over - .02), 6, "Timber", "plain", "brass")
+    if wall: n.extrude([(-w / 2, 0), (w / 2, 0), (0, h)], d, (0, 0, 0), strip=wall[0], tint=wall[1])
+    n.base = old
+
+
+def shingle_field(n, w, d, h, at_, tint, tint2, rows=6, cols=9, over=.10, sag=.05):
+    """Roof seen broadside, ridge along X: every slate on the front slope is set by hand and slightly wrong."""
+    old = n.base; n.base = old @ Matrix.Translation(at_); W = d / 2 + over; dr = .07
+    Y = lambda q, x: (h + dr) * q ** 1.2 - dr - sag * math.sin(math.pi * (x / (w + 2 * over) + .5)) * q
+    for r_ in range(rows):
+        q0, q1 = r_ / rows, min(1, (r_ + 1.25) / rows); c = (w + 2 * over) / cols; x = -w / 2 - over - (c / 2 if r_ % 2 else 0)
+        while x < w / 2 + over - .01:
+            c2 = c * rnd.uniform(.86, 1.12); a, b = max(x, -w / 2 - over - .015) + .004, min(x + c2, w / 2 + over + .015) - .004; x += c2
+            if b - a < .03: continue
+            e = rnd.uniform(-.022, .022); m = (a + b) / 2; y0 = Y(max(0, q0 + e), m); y1 = Y(q1, m); z0 = W * (1 - q0 - e); z1 = W * (1 - q1); L = .034 + rnd.uniform(0, .014)
+            col = PAL["moss"] if rnd.random() < (.22 if r_ < 2 else .05) else PAL[tint2] if rnd.random() < .35 else PAL[tint]
+            n.poly([(a, y0 + L, z0), (b, y0 + L, z0), (b, y1 + .012, z1), (a, y1 + .012, z1), (a, y0 - .01, z0), (b, y0 - .01, z0)], [(0, 1, 2, 3), (4, 5, 1, 0)], "Timber", "beam", col, jitter=.13, smooth=False)
+    n.box((w + 2 * over, .04, (W * W + h * h) ** .5), (0, h / 2 - .02, -W / 2), strip="shingle", tint=tint, r=(-math.degrees(math.atan2(h, W)), 0, 0), bevel=0)
+    for i in range(5):
+        a, b = [(-w / 2 - over + (w + 2 * over) * (i + j) / 5) for j in (0, 1)]; n.beam((a, Y(1, a) + .045, 0), (b, Y(1, b) + .045, 0), .085, tint="ochre_dark", bevel=0)
+    for s in (-1, 1): n.extrude([(-W + .04, 0 - .02), (W - .04, 0 - .02), (0, h - .02)], .03, (s * (w / 2 + .02), 0, 0), strip="planks", tint="ochre_dark", r=(0, 90, 0)); n.beam((s * (w / 2 + over), -dr, W + .01), (s * (w / 2 + over), h + .03, 0), .05, .06, tint="ochre_dark", bevel=0)
+    n.base = old
+
+
 def picks(n, at_, s=1, tint="brass"):
     """Crossed pickaxe emblem, the settlement's crest."""
     for a in (-1, 1):
@@ -36,7 +86,7 @@ ground(-3.02, 5, -.3, 1.52, 26, 7); ground(-5, -3.02, -1.5, -.82, 5, 2); ground(
 def lipf(u, v):
     x = -5 + 10 * u; return (x, .02 - (.0 if v == 1 else .12 + .07 * math.sin(x * 5) + rnd.uniform(-.03, .05)), 1.53 + (.03 if v < 1 else 0))
 H.grid(lipf, 44, 1, lambda c, n: shade(PAL["grass_dark"], n), label="turf_lip")
-rails(H, -3.0, 4.9, 0, .98)
+rail_line(H, -3.0, 4.9, .98)
 
 # --- Terrace -----------------------------------------------------------------------------------------
 for i in range(7):
@@ -62,7 +112,7 @@ for y, w in ((1.60, 1.76), (2.98, 1.62)):
 H.beam((-4.72, 1.7, -.8), (-3.26, 2.9, -.8), .07, tint="ochre_dark"); H.beam((-3.26, 1.7, -.8), (-4.72, 2.9, -.8), .07, tint="ochre_dark")
 H.box((1.72, .07, 1.62), (-3.98, 3.07, -.04), strip="planks", tint="timber_old", bevel=.012)
 for x in (-4.12, -3.84): H.box((.07, .46, .5), (x, 3.30, .02), "Iron", "plate", "mint", taper=(1, .45), bevel=.012)
-H.base = Matrix.Translation((-3.98, 3.50, -.42)); gable(H, 1.3, .55, .34, (0, 0, 0), "roof_teal", over=.09, wall=("planks", "ochre_dark"))
+H.base = Matrix.Translation((-3.98, 3.50, -.42)); story_roof(H, 1.3, .55, .34, (0, 0, 0), "roof_coral", over=.12, k=4, tint2="roof_rose", wall=("planks", "ochre_dark"), flare=1.2, finial=False)
 H.base = Matrix.Identity(4)
 for x in (-4.5, -3.46): H.box((.09, .45, .09), (x, 3.29, -.42), tint="ochre", axis=1)
 H.box((.62, .42, .06), (-3.98, 1.86, .80), strip="planks", tint="roof_teal", bevel=.02); picks(H, (-3.98, 1.86, .85), .72)
@@ -87,7 +137,7 @@ for s in (-1, 1): window(H, (s * .68, 1.92, .82), .26, .36)
 window(H, (0, 1.90, .82), .42, .42, arch=True)
 for x in (-.67, .67): window(H, (x, .98, .76), .30, .40)
 H.box((2.14, .10, 1.70), (0, 2.31, 0), tint="ochre", bevel=.02)
-gable(H, 2.10, 1.64, .92, (0, 2.34, 0), "roof_teal", over=.13, t=.07, wall=("plain", "plaster"))
+story_roof(H, 2.10, 1.64, .92, (0, 2.34, 0), "roof_teal", over=.17, k=7, t=.06, tint2="roof_teal2", wall=("plain", "plaster"), moss=2, flare=1.22)
 H.beam((-.62, 2.42, .84), (0, 3.02, .84), .07, .05, tint="ochre_dark"); H.beam((.62, 2.42, .84), (0, 3.02, .84), .07, .05, tint="ochre_dark")
 H.cyl(.24, .06, (0, 2.70, .86), n=16, mat="Timber", strip="beam", tint="roof_plum", r=(90, 0, 0)); H.ring(.27, .09, .04, (0, 2.70, .86), 16, tint="brass", strip="plate", r=(90, 0, 0)); picks(H, (0, 2.68, .91), .80)
 # porch
@@ -95,13 +145,13 @@ for s in (-1, 1):
     H.box((.11, .86, .11), (s * .36, .60, 1.02), tint="ochre", bevel=.018, axis=1); H.box((.17, .18, .17), (s * .36, .09, 1.02), strip="masonry", tint="stone_warm", bevel=.015)
     door(H, (s * .125, .16, .765), .23, .72, tint="roof_red"); lantern(H, (s * .52, .98, .86), .9, .05)
 H.box((1.0, .16, .52), (0, .08, .96), strip="masonry", tint="stone_warm", bevel=.02); H.box((1.16, .07, .16), (0, .035, 1.24), strip="masonry", tint="stone", bevel=.015)
-gable(H, .84, .42, .26, (0, 1.06, .88), "roof_teal", over=.07, t=.045, wall=("planks", "ochre_dark"))
+story_roof(H, .84, .42, .28, (0, 1.06, .88), "roof_coral", over=.09, k=4, t=.04, tint2="roof_rose", wall=("planks", "ochre_dark"), flare=1.2)
 # clock tower and chimneys
 H.box((.50, 1.05, .50), (-.62, 2.98, -.40), strip="plain", tint="plaster", bevel=0)
 for sx in (-1, 1): H.box((.08, 1.08, .08), (-.62 + sx * .23, 2.98, -.14), tint="ochre_dark", axis=1, bevel=.01)
 H.cyl(.17, .05, (-.62, 3.24, -.13), n=14, mat="Lamp", strip="glow", tint="glow", r=(90, 0, 0)); H.ring(.195, .07, .035, (-.62, 3.24, -.12), 14, tint="brass", r=(90, 0, 0))
 for L, a in ((.12, 20), (.09, -65)): H.beam((-.62, 3.24, -.095), (-.62 + L * math.sin(math.radians(a)), 3.24 + L * math.cos(math.radians(a)), -.095), .02, .01, tint="leather_dark", bevel=0)
-H.lathe([(.44, 0), (.40, .05), (.20, .24), (0, .42)], (-.62, 3.49, -.40), 4, "Timber", "shingle", "roof_teal", r=(0, 45, 0), smooth=False)
+H.lathe([(.50, -.03), (.36, .06), (.29, .09), (.17, .25), (0, .42)], (-.62, 3.49, -.40), 4, "Timber", "shingle", "roof_coral", r=(0, 45, 0), smooth=False)
 H.box((.24, .95, .26), (.66, 2.98, -.35), strip="masonry", tint="stone_dark", bevel=.015); H.box((.32, .09, .34), (.66, 3.46, -.35), strip="masonry", tint="stone", bevel=.015)
 for s in (-.055, .055): H.cyl(.045, .14, (.66 + s, 3.57, -.35), n=6, tint="copper_dark", strip="plate")
 home()
@@ -128,7 +178,7 @@ home(); crate(H, (-2.92, 0, .52), .26, 10); barrel(H, (-1.42, 0, .42), .34)
 at(1.98, 0, .06)
 H.box((1.10, .80, .06), (0, .50, -.26), strip="planks", tint="timber_old", bevel=0); H.box((1.16, .10, .82), (0, .05, .1), strip="masonry", tint="stone_dark", bevel=.015)
 for x, h in ((-.52, 1.16), (.52, .86)): H.box((.10, h, .10), (x, h / 2, .44), tint="ochre", axis=1, bevel=.015); H.box((.10, h, .10), (x, h / 2, -.24), tint="ochre", axis=1)
-H.box((1.44, .07, 1.0), (0, 1.09, .12), strip="shingle", tint="roof_plum", r=(0, 0, -16), bevel=.015, axis=2); H.box((1.46, .09, .05), (0, 1.08, .64), tint="ochre_dark", r=(0, 0, -16), bevel=.01)
+H.box((1.44, .07, 1.0), (0, 1.09, .12), strip="shingle", tint="roof_teal", r=(0, 0, -16), bevel=.015, axis=2); H.box((1.46, .09, .05), (0, 1.08, .64), tint="ochre_dark", r=(0, 0, -16), bevel=.01)
 H.box((.42, .46, .34), (.28, .33, -.04), strip="masonry", tint="stone", bevel=.02); H.box((.26, .20, .04), (.28, .32, .14), "Lamp", "glow", "glow", bevel=0)
 H.box((.48, .06, .40), (.28, .58, -.04), strip="masonry", tint="stone_warm", bevel=.012); H.cyl(.075, .95, (.28, 1.05, -.08), n=8, tint="iron_dark", strip="plate"); H.cyl(.12, .06, (.28, 1.55, -.08), n=8, tint="copper_dark", strip="plate", r2=.03)
 H.cyl(.085, .20, (-.20, .20, .34), n=8, mat="Timber", strip="beam", tint="leather"); H.box((.26, .09, .11), (-.20, .37, .34), "Iron", "steel", "iron", bevel=.015); H.box((.10, .06, .08), (-.34, .385, .34), "Iron", "steel", "iron", bevel=.01, r=(0, 0, 8))
@@ -142,7 +192,7 @@ for x in (2.80, 3.22, 3.64): H.ring(.365, .07, .04, (x, .74, -.06), 14, tint="co
 for x in (2.92, 3.52): H.box((.12, .36, .56), (x, .28, -.06), "Iron", "plate", "iron_dark", bevel=.015)
 H.cyl(.17, 2.35, (2.98, 2.10, -.20), n=10, tint="copper_dark", strip="plate", r2=.12)
 for y, q in ((1.30, .19), (2.15, .17), (3.0, .15)): H.ring(q, .07, .04, (2.98, y, -.20), 10, tint="iron_dark")
-H.lathe([(.12, 0), (.20, .08), (.20, .15), (.14, .17)], (2.98, 3.24, -.20), 10, tint="iron_dark", strip="plate")
+H.lathe([(.12, 0), (.20, .08), (.20, .15), (.14, .17)], (2.98, 3.24, -.20), 10, tint="iron_dark", strip="plate"); H.cyl(.135, .02, (2.98, 3.405, -.20), n=8, mat="Lamp", strip="glow", tint="glow")
 H.box((.86, .80, .66), (4.34, .52, -.02), "Iron", "plate", "mint", bevel=.03); H.box((.94, .09, .74), (4.34, .93, -.02), "Iron", "plate", "copper", bevel=.02)
 H.box((.44, .46, .42), (4.34, 1.20, -.02), "Iron", "plate", "mint_dark", r=(180, 0, 0), taper=(2.0, 1.7), bevel=0)
 H.box((.96, .06, .78), (4.34, 1.44, -.02), "Iron", "steel", "iron_dark", bevel=.012)
@@ -178,7 +228,7 @@ crate(H, (4.78, 0, .62), .24, -8, "ochre"); H.box((.2, .05, .08), (4.74, .28, .6
 at(-2.18, T, -.98)
 H.box((1.34, .14, .92), (0, .07, .06), strip="masonry", tint="stone", bevel=.015); H.box((1.24, .78, .66), (0, .52, 0), strip="planks", tint="ochre", bevel=0)
 door(H, (0, .14, .34), .28, .54, tint="roof_moss"); window(H, (-.40, .52, .34), .24, .26); window(H, (.40, .52, .34), .24, .26)
-H.base = H.base @ rot((0, 90, 0)); gable(H, .98, 1.30, .56, (-.03, .88, 0), "roof_moss", over=.10, t=.06, wall=("planks", "ochre_dark")); at(-2.18, T, -.98)
+shingle_field(H, 1.30, .98, .56, (0, .88, .03), "roof_plum", "roof_plum2")
 for x in (-.60, -.2, .2, .60): H.box((.05, .74, .05), (x, .50, .50), tint="ochre_dark", bevel=0, axis=1)
 H.lathe([(.36, 0), (.35, .035), (.25, .045), (.23, .17), (.14, .27), (0, .31)], (0, 1.12, .42), 14, tint="brass", strip="plate", r=(18, 0, 0)); H.cyl(.075, .07, (0, 1.27, .70), n=10, mat="Lamp", strip="glow", tint="glow", r=(100, 0, 0)); H.ring(.095, .08, .025, (0, 1.27, .69), 10, tint="iron_dark", r=(100, 0, 0))
 H.box((.07, .40, .20), (.44, 1.42, -.18), strip="masonry", tint="stone_dark"); H.box((.20, .42, .20), (.44, 1.42, -.18), strip="masonry", tint="stone_dark", bevel=.012); home()
@@ -191,7 +241,11 @@ for i in range(8):
 window(H, (0, .92, .365), .17, .30, arch=False); door(H, (0, .12, .385), .20, .44, tint="roof_plum")
 H.ring(.47, .10, .10, (0, 1.28, 0), 14, tint="copper", strip="plate")
 H.lathe([(.42, 0), (.41, .12), (.33, .28), (.19, .39), (0, .43)], (0, 1.32, 0), 14, tint="mint", strip="plate")
-for a in (30, 90, 150): H.ring(.435, .03, .02, (0, 1.32, 0), 10, tint="mint_dark", r=(90, a, 0))
+H.ring(.435, .03, .02, (0, 1.32, 0), 10, tint="mint_dark", r=(90, 90, 0))
+for i in range(4):                                  # observatory slit, lit from inside
+    a0, a1 = math.radians(14 + i * 17), math.radians(14 + (i + 1) * 17); p0, p1 = [(0, 1.32 + .435 * math.sin(a), .432 * math.cos(a)) for a in (a0, a1)]
+    H.beam((-.10, p0[1], p0[2]), (-.10, p1[1], p1[2]), .085, .03, mat="Lamp", strip="glow", tint="glow", bevel=0)
+    for x in (-.155, -.045): H.beam((x, p0[1], p0[2]), (x, p1[1], p1[2]), .022, .05, mat="Iron", strip="plate", tint="copper", bevel=0)
 H.rod((.03, 1.50, .16), (.30, 1.86, .50), .075, 9, r2=.10, tint="brass", strip="plate"); H.rod((.28, 1.835, .475), (.32, 1.89, .53), .12, 9, tint="copper_dark", strip="plate")
 H.rod((-.24, 1.6, -.1), (-.24, 2.05, -.1), .014, 4, tint="iron_dark"); H.rock((.09, .09, .09), (-.24, 2.08, -.1), "copper", n=9, mat="Iron", strip="plate"); home()
 
@@ -201,7 +255,7 @@ for i in range(3): H.box((1.28 - .08 * i, .07, 1.02 - .10 * i), (0, .035 + .07 *
 H.box((1.04, .78, .60), (0, .60, -.10), strip="plain", tint="stone_warm", bevel=0); door(H, (0, .21, .21), .28, .56, tint="roof_slate", frame="stone_dark")
 for x in (-.48, -.24, .24, .48):
     H.cyl(.052, .66, (x, .57, .34), n=9, mat="Timber", strip="plain", tint="cream", r2=.043); H.box((.14, .05, .14), (x, .235, .34), strip="plain", tint="cream", bevel=0); H.box((.14, .05, .14), (x, .915, .34), strip="plain", tint="cream", bevel=0)
-H.box((1.22, .13, .92), (0, 1.0, .02), strip="plain", tint="cream", bevel=.02); gable(H, 1.20, .84, .36, (0, 1.06, .02), "copper_dark", over=.05, t=.05, wall=("plain", "stone_warm"), ridge="cream")
+H.box((1.22, .13, .92), (0, 1.0, .02), strip="plain", tint="cream", bevel=.02); gable(H, 1.20, .84, .36, (0, 1.06, .02), "roof_rose", over=.05, t=.05, wall=("plain", "stone_warm"), ridge="cream")
 sp = []
 for i in range(15): a = i * .62; q = .135 * (.80 ** (i * .42)); sp.append((math.cos(a) * q, 1.20 + math.sin(a) * q, .47))
 for i, (a, b) in enumerate(zip(sp, sp[1:])): H.rod(a, b, .038 * (.86 ** i) + .006, 5, tint="brass", strip="plate", caps=False)
@@ -228,7 +282,7 @@ crate(H, (4.72, T, -.72), .30, 6)
 # --- Smoke, planting, lamp posts, fences ---------------------------------------------------------------------------------------------------------
 PUFF = []
 for i in range(3):
-    p = Node(f"Smoke{i + 1}", (2.98, 3.44, -.20), H); p.rock((.20, .17, .20), (2.98, 3.44, -.20), "cream", n=13, mat="Timber", strip="plain", chamfer=.02); PUFF.append(p)
+    p = Node(f"Smoke{i + 1}", (2.98, 3.44, -.20), H); p.rock((.20, .17, .20), (2.98, 3.44, -.20), "cream", n=7, mat="Timber", strip="plain")   # kept for the clip; soft smoke is a particle effect; PUFF.append(p)
 for x, z, h in ((-2.98, -1.36, 1.35), (-1.42, -1.36, 1.55), (.98, -1.40, 1.45), (2.02, -1.42, 1.25), (3.38, -1.42, 1.5), (4.90, -1.36, 1.7)): pine(H, (max(-2.7, min(x, 4.56)), T, -1.10), min(h, 1.5), rnd.choice(("leaf", "grass_dark")))
 pine(H, (-4.58, 0, -1.12), 1.4); pine(H, (-3.4, 0, -1.16), 1.15, "grass_dark")
 for x, y, z, s in ((-2.86, T, -.42, .17), (-1.45, T, -.44, .20), (2.06, T, -.42, .16), (3.42, T, -.42, .15), (4.78, T, -.42, .15), (.95, 0, .42, .15), (-1.40, 0, -.02, .20), (1.36, 0, -.10, .17), (2.52, 0, -.12, .15), (-4.84, 0, 1.2, .17), (4.8, 0, 1.32, .15), (-1.9, 0, 1.36, .12)): bush(H, (x, y, z), s, rnd.choice(("grass_dark", "leaf")))
@@ -252,10 +306,7 @@ def anim(o):
     put("Hoist", lambda t: dict(rot=(0, 0, 6 * math.sin(math.tau * t))))
     # belt chunks advance exactly one spacing per cycle, then the pattern repeats
     put("BeltOre", lambda t: dict(loc=dirv * SP * ((t * 2) % 1 if t < 1 else 0)))
-    for i in range(3):
-        def puff(t, i=i):
-            q = (t + i / 3) % 1; s = max(.01, math.sin(math.pi * min(1, q * 1.02)) ** .7 * (.5 + 1.0 * q)); return dict(loc=(.34 * q * q, .52 * q, 0), scale=(s, s, s))
-        put(f"Smoke{i + 1}", puff)
+    for i in range(3): put(f"Smoke{i + 1}", lambda t: dict(loc=(0, -.12, 0), scale=(.02, .02, .02)))
 
 
 finalize("hq", anim)
