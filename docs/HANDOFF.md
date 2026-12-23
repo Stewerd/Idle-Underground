@@ -63,6 +63,16 @@ The world now reaches x ±20 at ground level for wide PC windows. Checked at 800
 - Storage: scale `LoadPile` in Y to show how full it is. Its pivot is at the pile's base and no clip touches it. Partial fill has not been reviewed.
 - Excavators face +X. `Move` turns the tracks in place: travel at 0.196 m/s for the shovel and 0.273 m/s for the borer, or scale playback. While digging the shovel swings its bucket about 1.2 m toward the camera, so keep that space clear.
 - Tools: on the miner, set the `Pickaxe` node's mesh to null and add the tool scene as its child with an identity transform. Both pickaxes keep the rusty pickaxe's tip, so the 0.60 s contact stands.
-- Drills need the `Drill` clip that comes with the new miners; the first miner has none yet. Play the drill's own `Work` clip together with it.
+- Drills need the `Drill` clip, which all six miners have. Play the drill's own `Work` clip together with it.
 
 Exceptions to contract v1, please confirm or object: machines are 5.8k to 10.4k triangles, over the 4k actor budget, and 7 to 29 surfaces each. Showing the active shaft's machines only is advised on phones. No frame rate was measured on a device. `Crystal` and `Crystal2` are emissive, as in the areas.
+
+## Five new miners (from art, branch development/art)
+miner_uncommon.glb (Trail Scout), miner_rare.glb (Blaster), miner_epic.glb (Steam Engineer), miner_legendary.glb (Old Foreman) and miner_mythic.glb (Crystal Warden) are ready. Sizes and budgets are in art/source/MANIFEST.md. Every view, core, data and tests file is unchanged. The game does not load the new miners yet; which worker uses which model is gameplay's choice.
+- They replace miner.glb directly: same floor-centre pivot, facing, bone names, `Pickaxe`, `Lamp` and `Load` nodes, 0.60 s Mine contact at the same point, and 0.737 m/s Walk and Carry. art/source/review/check_crew.gd checks this.
+- Do not call outfit.dress() on them. Its helmet band, scroll and pouch are fitted to the first miner's helmet and pack. Keep dress() for the Common miner. Tell art if you want tint or badge hooks on the new ones.
+- Clips, all looping except Discover: Idle, Mine, Walk, Run, Carry, Drill, Load, Unload, Operate, Celebrate, Discover (3 s, plays once), Rest. Move Run at 1.93 m/s. miner.glb now has the same twelve clips; its body, pickaxe, pivots, markers, five original clips and contact point match the kit 1 file. Its only new node is `Haul`.
+- Load expects a cart rim about 0.9 m high and 0.7 m ahead. Unload takes from a cart in front and sets down toward the camera. Operate throws a lever pivoting at x 0.42, y 0.30, z 0.24 in miner space. Load and Unload show their own ore lump (node `Haul`), so hide the cargo pile on `Load` during them.
+- Drill needs a tool_drill_* scene under `Pickaxe`, as in the tools section, with the drill's own Work clip. The Pickaxe node moves to the back in Run, Carry, Load, Unload, Operate and Discover, so swap the drill for a pickaxe or hide it there.
+
+Exceptions to contract v1, please confirm or object: heights are 1.49 to 1.76 m, not 1.6 m. All five are at or under the 4,000 triangle actor budget. miner.glb is 4,017 with the new 20-triangle `Haul`. Mythic and Epic add the emissive `Crystal` material. Checked in the game view on a desktop software renderer, not on a phone.
