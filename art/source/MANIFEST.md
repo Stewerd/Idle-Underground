@@ -48,4 +48,6 @@ Each depth index has a room scene, its room model and an ore face. `area<N>.tscn
 | 6 | Ancient Excavation, 80 m | build_area6.py | area6.tscn, area6.glb, deposit6.glb | 24,772 / 2,524 | Work 16.0 s: ring relic, winch and idol, lantern, flames | Crystal | Review |
 | 7 | Sealed Cavern, 100 m | build_area7.py | area7.tscn, area7.glb, deposit7.glb | about 18,000 / 1,238 | Work 12.0 s: door rings, floating crystal, shards, lantern. Discover 6.0 s, plays once | Crystal, Crystal2 | Review |
 
+Ore loads: `load1.glb` to `load7.glb`, from build_loads.py `<N>`. One `LoadPile` mesh each, same origin and base as the cart's own pile (at most 0.94 x 0.67 m, 0.24 m high), 484 to 2,484 triangles, no clips, status Review. They swap in for the mesh in the cart, the lift and the porter's hands.
+
 Rebuild: `python3 art/source/build/build_area<N>.py` (room and scene), the same with `deposit` (ore face), then Godot import, `import_areas.py`, import again. Coloured light and depth haze are painted into vertex colour by `areakit.py`. Check with `check_areas.gd` and `area.gd` in art/source/review.

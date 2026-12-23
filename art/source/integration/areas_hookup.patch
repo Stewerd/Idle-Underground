@@ -9,15 +9,16 @@
  const Outfit = preload("res://view/outfit.gd")
  var kit := Outfit.new()
  var porter_kit := Outfit.new()
-@@ -47,6 +49,7 @@
+@@ -47,6 +49,8 @@
  var impact := 0.0
  var target := -1
  var deposits: Array[Node3D] = []
 +var rooms: Array[Node3D] = []
++var loads: Array[Mesh] = []
  var active_zone := 0
  var ore_light := OmniLight3D.new()
  
-@@ -104,25 +107,9 @@
+@@ -104,25 +108,9 @@
  	camera.keep_aspect = Camera3D.KEEP_WIDTH
  	camera.rotation = Vector3(-0.15,0.06,0)
  	camera.position = Vector3(0,-0.5,0) + camera.basis.z * 23
@@ -46,7 +47,7 @@
  	var floor_origin := Vector3(0,FLOOR_Y,0)
  	put("backdrop",Vector3.ZERO)
  	var hq := put("hq",Vector3.ZERO)
-@@ -130,9 +117,15 @@
+@@ -130,9 +118,15 @@
  	refining = player(hq,"Refine")
  	refining.pause()
  	put("surround",floor_origin)
@@ -63,7 +64,20 @@
  		var seam := Node3D.new()
  		seam.position = floor_origin
  		add_child(seam)
-@@ -180,8 +173,19 @@
+@@ -159,6 +153,12 @@
+ 	lift_load = pile.duplicate() as Node3D
+ 	lift.find_child("Load",true,false).add_child(lift_load)
+ 	lift_load.transform = Transform3D(Basis.IDENTITY,Vector3(0,0.09,0))
++	for zone in PALETTES.size():
++		loads.append(pile.mesh)
++		if ResourceLoader.exists("res://art/runtime/load%d.glb" % zone):
++			var source: Node = load("res://art/runtime/load%d.glb" % zone).instantiate()
++			loads[zone] = source.find_child("LoadPile",true,false).mesh
++			source.free()
+ 	anchor = lift.find_child("Cable",true,false)
+ 	var rope := CylinderMesh.new()
+ 	rope.top_radius = 0.024
+@@ -180,8 +180,22 @@
  	add_child(ore_light)
  	_process(0)
  
@@ -72,6 +86,9 @@
 +	for n in [rooms[zone],deposits[zone]]:
 +		n.visible = on
 +		n.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
++	if on:
++		for n in [pile,cargo,lift_load]:
++			n.mesh = loads[zone]
 +
  func put(id: String, at: Vector3) -> Node3D:
 -	var n: Node3D = KIT[id].instantiate()
@@ -84,7 +101,7 @@
  	n.position = at
  	add_child(n)
  	if at.y < 0:
-@@ -274,9 +278,10 @@
+@@ -274,9 +288,10 @@
  	kit.finish(m.style)
  	var selected := clampi(m.zone,0,mini(m.deepest,PALETTES.size()-1))
  	if selected != active_zone:
@@ -97,7 +114,7 @@
  		ore_light.light_color = Color(PALETTES[selected][4])
  		impact = 0
  	staffed = m.levels[0] > 0
-@@ -304,6 +309,11 @@
+@@ -304,6 +319,11 @@
  	swing += delta
  	if before < CONTACT and swing >= CONTACT:
  		impact = 1
@@ -109,7 +126,7 @@
  	var length := digging.get_animation("Mine").length
  	if swing >= length:
  		if again or staffed:
-@@ -375,7 +385,7 @@
+@@ -375,7 +395,7 @@
  	impact = maxf(0,impact-delta*3.6)
  	animate_miner(delta)
  	machinery(delta)

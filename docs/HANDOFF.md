@@ -39,7 +39,7 @@ All seven areas are ready, Coal Deposit (index 1) to Sealed Cavern (index 7): ar
 - Set visual layer 2 on the room meshes, as put() already does below ground. Room lights only affect layer 2.
 - Machinery and ambience start by themselves. At pickaxe contact (0.60 s) call restart() on `HitChips` and `HitSparks` in the active room.
 - Sealed Cavern has a second clip, `Discover` (6 s, plays once), on Model/AnimationPlayer. Play it when the player first arrives, then play `Work` again. The door never opens.
-- The cart, lift and porter still carry grey stone at every depth.
+- load<N>.glb holds the matching ore for each depth. The patch swaps its `LoadPile` mesh into the cart, the lift and the porter when the shaft changes; index 0 keeps the stone pile.
 - Loading: each room is about 2.4 to 3.4 MB. Loading only the neighbours of the active shaft is enough if memory gets tight.
 
 Exceptions to contract v1, please confirm or object: rooms are up to 25k triangles instead of 20k, because they include the scenic recess. Emissive materials `Crystal`, `Crystal2` and `Beacon` are added per area. Rooms reach z -6 and their ore fringe reaches x +-7.7 and y -1.7.
