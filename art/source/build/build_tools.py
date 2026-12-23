@@ -187,6 +187,6 @@ ALL = dict(pickaxe_iron=pickaxe_iron, pickaxe_steel=pickaxe_steel, drill_mechani
 if __name__ == "__main__":
     want = [a for a in sys.argv[1:] if a in ALL]
     if len(want) == 1:
-        start(51 + list(ALL).index(want[0]), ("4fe0c8", 1.6) if want[0] == "pickaxe_steel" else HOT); ALL[want[0]]()
+        start(51 + list(ALL).index(want[0]), ("4fe0c8", 1.6) if want[0] == "pickaxe_steel" else ("ff6a14", 1.35)); ALL[want[0]]()
     else:
         for a in want or ALL: subprocess.run([sys.executable, __file__, a], check=True)

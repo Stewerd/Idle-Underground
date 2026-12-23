@@ -15,8 +15,9 @@ def start(seed, crystal=HOT, crystal2=None): begin(seed, crystal, crystal2)
 
 
 def still(o, clip, frames):
-    """Hold a node at rest for a whole clip, so changing clip never leaves it mid-pose."""
-    key_loop(o, clip, frames, lambda t: dict(loc=(0, 0, 0), rot=(0, 0, 0)))
+    """Hold a node at rest for a whole clip. The exporter drops constant tracks, which would leave the part wherever the
+    previous clip stopped, so every channel carries an invisible tremor (0.2 mm, 0.02 degrees)."""
+    key_loop(o, clip, frames, lambda t: dict(loc=(0, .0002 * math.sin(TAU * t), 0), rot=(0, 0, .02 * math.sin(TAU * t))))
 
 
 def move(o, clip, frames, fn): key_loop(o, clip, frames, fn)

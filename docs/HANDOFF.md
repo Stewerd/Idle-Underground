@@ -55,3 +55,14 @@ Please merge the art and the hookup together. The new models are coloured for du
 One finding in view/main.gd: the SubViewport renders at logical size (about 400 px wide on a phone) and is stretched to the screen, so the world looks blurry and jagged. Rendering at window pixels fixes it. art/source/review/ingame.gd does it by multiplying the frame's size by the window scale and dividing its scale by the same number. All second-pass previews were captured that way.
 
 The world now reaches x ±20 at ground level for wide PC windows. Checked at 800x1640, 1280x800 and 2400x900 on a desktop software renderer, not on a phone.
+
+## Machines and hand tools (from art, branch development/art)
+17 machines and 4 tools are ready: art/runtime/machine_{conveyor,storage,crusher,refinery,vent}{1,2,3}.glb, machine_excavator{1,2}.glb and tool_{pickaxe_iron,pickaxe_steel,drill_mechanical,drill_industrial}.glb. Sizes, clips and markers are in art/source/MANIFEST.md. Nothing in view, core, data or tests was changed, and nothing is placed in the game yet; where they stand and what unlocks them is gameplay's choice.
+- Machines: floor-centre pivot, so place them at y FLOOR_Y, or y 0 at the surface. Below ground, set visual layer 2 on the meshes, as put() does. Play `Idle` when waiting and `Work` when running; always play one, because the rest pose is not a finished pose. The rails and cart use z 0, so a machine in a shaft needs its own spot, in front of or behind the track.
+- Conveyors are exactly 2.0 m long with the belt top at y 0.66 on every tier, so they tile end to end and tiers can be mixed. Work moves the belt 2 m toward -X in 4 s; scale playback speed for faster belts, or play backwards to reverse.
+- Storage: scale `LoadPile` in Y to show how full it is. Its pivot is at the pile's base and no clip touches it. Partial fill has not been reviewed.
+- Excavators face +X. `Move` turns the tracks in place: travel at 0.196 m/s for the shovel and 0.273 m/s for the borer, or scale playback. While digging the shovel swings its bucket about 1.2 m toward the camera, so keep that space clear.
+- Tools: on the miner, set the `Pickaxe` node's mesh to null and add the tool scene as its child with an identity transform. Both pickaxes keep the rusty pickaxe's tip, so the 0.60 s contact stands.
+- Drills need the `Drill` clip that comes with the new miners; the first miner has none yet. Play the drill's own `Work` clip together with it.
+
+Exceptions to contract v1, please confirm or object: machines are 5.8k to 10.4k triangles, over the 4k actor budget, and 7 to 29 surfaces each. Showing the active shaft's machines only is advised on phones. No frame rate was measured on a device. `Crystal` and `Crystal2` are emissive, as in the areas.

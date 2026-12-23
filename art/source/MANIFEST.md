@@ -51,3 +51,37 @@ Each depth index has a room scene, its room model and an ore face. `area<N>.tscn
 Ore loads: `load1.glb` to `load7.glb`, from build_loads.py `<N>`. One `LoadPile` mesh each, same origin and base as the cart's own pile (at most 0.94 x 0.67 m, 0.24 m high), 484 to 2,484 triangles, no clips, status Review. They swap in for the mesh in the cart, the lift and the porter's hands.
 
 Rebuild: `python3 art/source/build/build_area<N>.py` (room and scene), the same with `deposit` (ore face), then Godot import, `import_areas.py`, import again. Coloured light and depth haze are painted into vertex colour by `areakit.py`. Check with `check_areas.gd` and `area.gd` in art/source/review.
+
+## Machines and tools
+Upgradeable machines, built by `build/build_<family>.py [tier]` on `build/machinekit.py`. Floor-centre pivot, front toward +Z, ore moves right to left (the excavators face +X, toward the ore). Every tier is a different machine. All clips loop. Sizes are X x Y x Z at rest; "sweep" is the extra room moving parts need. Status "Review": checked in Godot 4.8 through the gameplay camera on software Vulkan, not on a phone, not placed by gameplay.
+
+| Asset (`art/runtime/machine_*.glb`) | Design | Size | Triangles / surfaces | Clips (s) | Markers | Extra materials |
+|---|---|---|---|---|---|---|
+| conveyor1 | Timber slat belt, treadwheel and rope | 2.0 x 1.17 x 0.87 | 5,893 / 9 | Idle 2, Work 4 | Ore, Load, Lamp | none |
+| conveyor2 | Steel pan belt, boiler, gear train | 2.0 x 1.30 x 0.87 | 9,004 / 7 | Idle 2, Work 4 | Ore, Load, Lamp, Lamp2 | Crystal |
+| conveyor3 | Armoured gallery, lit windows, twin pistons | 2.0 x 1.37 x 0.81 | 9,420 / 8 | Idle 2, Work 4 | Ore, Load, Lamp, Lamp2 | Crystal, Crystal2 |
+| storage1 | Patched timber bin, rope gate | 1.78 x 1.76 x 1.16 | 6,916 / 11 | Idle 3, Work 4.5 | Ore, Load, Lamp | none |
+| storage2 | Steel hopper on legs, clamshell gate | 1.73 x 2.12 x 1.04 | 7,596 / 12 | Idle 3, Work 5 | Ore, Load, Lamp, Lamp2 | none |
+| storage3 | Vault silo, lock wheel, iris door | 1.71 x 2.27 x 1.24 | 10,436 / 10 | Idle 3, Work 5.5 | Ore, Load, Lamp, Lamp2 | Crystal, Crystal2 |
+| crusher1 | Stamp mill with camshaft | 2.01 x 2.06 x 1.05, sweep to 2.31 high | 7,258 / 18 | Idle 2, Work 2 | Ore, Load, Lamp | none |
+| crusher2 | Steam jaw crusher | 2.00 x 2.17 x 1.11 | 5,854 / 19 | Idle 2, Work 4 | Ore, Load, Lamp, Smoke | Crystal |
+| crusher3 | Heated twin toothed rollers | 2.00 x 2.15 x 1.05 | 8,270 / 24 | Idle 2, Work 4 | Ore, Load, Lamp, Smoke, Smoke2 | Crystal |
+| refinery1 | Brick kiln, bellows, tilting ladle | 1.99 x 2.11 x 1.15 | 6,004 / 25 | Idle 2, Work 6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+| refinery2 | Tilting converter, casting table | 2.00 x 2.23 x 1.17 | 6,653 / 20 | Idle 2, Work 6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+| refinery3 | Glowing tower, columns, bar press | 2.36 x 2.57 x 1.13 | 9,044 / 24 | Idle 4, Work 4 | Ore, Load, Lamp to Lamp3, Smoke, Smoke2 | Crystal, Crystal2 |
+| vent1 | Leather bellows, walking beam | 2.02 x 2.44 x 1.17, sweep to 2.26 wide | 6,090 / 23 | Idle 4, Work 3 | Air, Lamp | none |
+| vent2 | Belt-driven blower, steam engine | 2.00 x 2.44 x 1.05, sweep to 2.20 wide | 5,757 / 20 | Idle 3, Work 2 | Air, Lamp, Smoke | Crystal |
+| vent3 | Twin turbine with louvres | 1.86 x 2.41 x 1.02 | 7,624 / 15 | Idle 4, Work 4 | Air, Lamp, Lamp2 | Crystal |
+| excavator1 | Crawler steam shovel | 2.97 x 2.33 x 1.31, sweep 3.18 x 2.53 x 2.45 | 8,450 / 29 | Idle 4, Work 5.2, Move 0.8 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+| excavator2 | Spiral-cone tunnel borer | 2.97 x 2.29 x 1.43, sweep 3.03 x 2.50 | 10,342 / 25 | Idle 4, Work 4, Move 0.6 | Ore, Load, Lamp, Lamp2, Smoke | Crystal |
+
+Hand tools, built by `build/build_tools.py [name]`. Authored in the first miner's rest space so they drop into its `Pickaxe` node.
+
+| Asset (`art/runtime/tool_*.glb`) | Triangles / surfaces | Clips (s) | Extra materials | Status |
+|---|---|---|---|---|
+| pickaxe_iron | 596 / 2 | none | none | Checked in the first miner's Idle and Mine |
+| pickaxe_steel | 800 / 3 | none | Crystal (teal) | Checked in Idle, Mine and Celebrate |
+| drill_mechanical | 1,512 / 6 | Idle 0.8, Work 0.8 | none | Attaches correctly; needs a miner `Drill` clip |
+| drill_industrial | 1,794 / 6 | Idle 0.8, Work 0.8 | Crystal | Attaches correctly; needs a miner `Drill` clip |
+
+Rebuild: run the build script, Godot import, `import_machines.py`, import again. `review/check_machines.gd` checks materials, markers, clips, floor contact and moving bounds; `review/machine.gd` renders any machine or tool in the game view.

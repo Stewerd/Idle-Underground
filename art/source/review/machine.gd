@@ -1,7 +1,7 @@
 # Machines and tools in the real gameplay view: world.gd's camera, dusk atmosphere and room lights, with the miner for scale.
 # Needs integration/world_hookup.patch and areas_hookup.patch applied (use a copy of the project).
 # godot --path . --rendering-method mobile --script art/source/review/machine.gd -- show=machine_crusher1,machine_crusher2 out=/tmp/a.png
-#   [size=1500x860] [zone=0] [clip=Work] [t=0.5] [zoom=x,y,width] [yaw=deg] [pitch=deg] [frames=N] [gap=2.3] [z=0.1] [tool=tool_pickaxe_iron] [mclip=Mine] [mt=0.6] [bare]
+#   [size=1500x860] [zone=0] [clip=Work] [t=0.5] [zoom=x,y,width] [yaw=deg] [pitch=deg] [frames=N] [gap=2.3] [x=-0.4] [z=0.1] [tool=tool_pickaxe_iron] [mclip=Mine] [mt=0.6] [bare]
 extends SceneTree
 var opt := {"show": "", "out": "/tmp/machine.png", "size": "1500x860", "zone": "0", "clip": "Work", "t": "0.5", "gap": "2.3", "z": "0.1", "mclip": "Idle", "mt": "0.6"}
 
@@ -22,7 +22,7 @@ func _run() -> void:
 	var ids: PackedStringArray = (opt.show as String).split(",", false); var players: Array = []; var gap := float(opt.gap)
 	for i in ids.size():
 		var m: Node3D = load("res://art/runtime/%s.glb" % ids[i]).instantiate(); g.add_child(m)
-		m.position = Vector3(-.4 + (i - (ids.size() - 1) / 2.0) * gap, g.FLOOR_Y, float(opt.z))
+		m.position = Vector3(float(opt.get("x", "-.4")) + (i - (ids.size() - 1) / 2.0) * gap, g.FLOOR_Y, float(opt.z))
 		_layer(m); players.append_array(_play(m, opt.clip, float(opt.t)))
 	if opt.has("tool"):
 		var pick: MeshInstance3D = g.miner.find_child("Pickaxe", true, false); pick.mesh = null
