@@ -146,6 +146,10 @@ def main(out):
     save(f"{out}/rock_albedo.png", rgb(a * 1.1, (strata - .5) * .12))
     save(f"{out}/rock_normal.png", normal_map(hgt, .9, True))
     save(f"{out}/rock_orm.png", np.dstack([.55 + .45 * crack, .8 + .25 * (f - .5), np.zeros_like(a)]))
+    # Effects noise: R soft clouds, G finer streak noise, B ridged. Tiles both ways.
+    n = 256; r = noise(n, n, 4, 4, rng, 5); g_ = noise(n, n, 16, 3, rng, 4); b = 1 - np.abs(noise(n, n, 5, 5, rng, 4) * 2 - 1)
+    st = lambda q: (q - q.min()) / (q.max() - q.min())
+    save(f"{out}/fx_noise.png", np.dstack([st(r), st(g_), st(b)]))
 
 
 if __name__ == "__main__":
