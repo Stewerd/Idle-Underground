@@ -3,7 +3,7 @@ import json, re, struct
 from pathlib import Path
 
 RT = Path(__file__).resolve().parents[2] / "runtime"
-for p in sorted([*RT.glob("machine_*.glb"), *RT.glob("tool_*.glb")]):
+for p in sorted([*RT.glob("machine_*.glb"), *RT.glob("tool_*.glb"), *RT.glob("cart[23].glb"), *RT.glob("lift[23].glb")]):
     b = p.read_bytes(); clips = [a["name"] for a in json.loads(b[20:20 + struct.unpack("<I", b[12:16])[0]]).get("animations", [])]
     side = p.with_name(p.name + ".import"); t = side.read_text()
     if not clips: continue
