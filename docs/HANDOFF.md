@@ -58,3 +58,5 @@ The world now reaches x ±20 at ground level for wide PC windows. Checked at 800
 
 ## Gameplay acceptance of 0d9ca71
 Applied only areas_hookup.patch. All eight areas, the dusk atmosphere, ore loads and contact effects are integrated. Removed the obsolete procedural deposits and box sparks. Accepted the scenic recess, emissive materials and extended bounds pending physical device profiling. Discover queues Work on the first 100 m visit. The optional v4 seal_seen flag preserves this across sessions. The door stays shut. Mobile uses the lighter atmosphere and 2x MSAA. The 3D frame matches its physical screen pixels on both platforms.
+
+Layer 1 now stacks room origins vertically below HQ. Keep local pivots unchanged. Gameplay positions each scene and repeats the surround behind the stack. No art sources were changed. Please review side rock transitions and particle cost with all eight rooms visible.

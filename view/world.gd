@@ -1,6 +1,21 @@
 extends Node3D
 
 const FLOOR_Y := -4.0
+# Uniform display spacing keeps each cutaway legible regardless of real depth.
+const SPACING := 4.65
+var deepest := 0
+var surround: Node3D
+var strata: Array[Node3D] = []
+
+func floor_y(index: int) -> float:
+	return FLOOR_Y - SPACING * index
+
+func floor_at(uv: Vector2) -> int:
+	var ray := camera.project_ray_origin(uv * Vector2(get_viewport().get_visible_rect().size))
+	var dir := camera.project_ray_normal(uv * Vector2(get_viewport().get_visible_rect().size))
+	var point := ray - dir * (ray.z / dir.z)
+	return clampi(roundi((FLOOR_Y+1.8-point.y)/SPACING),-1,deepest)
+
 const CONTACT := 0.60
 const CART_METRES := 1.068
 const WALK_SPEED := 0.737
@@ -72,10 +87,27 @@ func _ready() -> void:
 	wheel = hq.find_child("HeadframeWheel",true,false)
 	refining = player(hq,"Refine")
 	refining.pause()
-	put("surround",floor_origin)
+	surround = put("surround",floor_origin)
+	# Reuse the artist's bedrock behind the cutaways without blocking deeper levels.
+	for i in [0,2,4,6]:
+		var wall := put("surround",Vector3(0,floor_y(i),-7.3-i*1.2))
+		wall.scale.z = 0.45
+		wall.visible = false
+		strata.append(wall)
+	var rock := MeshInstance3D.new()
+	var panel := QuadMesh.new()
+	panel.size = Vector2(190,90)
+	var shale := StandardMaterial3D.new()
+	shale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shale.albedo_color = Color("171528")
+	panel.material = shale
+	rock.mesh = panel
+	rock.position = Vector3(0,-45.8,-21)
+	add_child(rock)
 	rooms.append(put("shaft",floor_origin))
 	deposits.append(put("deposit0",floor_origin))
 	for zone in range(1,LIGHT_TINT.size()):
+		floor_origin.y = floor_y(zone)
 		rooms.append(put_scene("res://art/runtime/area%d.tscn" % zone,floor_origin))
 		deposits.append(put_scene("res://art/runtime/deposit%d.glb" % zone,floor_origin))
 		show_room(zone,false)
@@ -127,9 +159,7 @@ func show_room(zone: int, on: bool) -> void:
 	for n in [rooms[zone],deposits[zone]]:
 		n.visible = on
 		n.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	if on:
-		for n in [pile,cargo,lift_load]:
-			n.mesh = loads[zone]
+
 
 func put(id: String, at: Vector3) -> Node3D:
 	return stage(KIT[id].instantiate(),at,id)
@@ -164,11 +194,23 @@ func player(node: Node3D, clip: String) -> AnimationPlayer:
 func sync(m) -> void:
 	kit.finish(m.style)
 	var selected := clampi(m.zone,0,mini(m.deepest,LIGHT_TINT.size()-1))
+	if deepest != m.deepest:
+		deepest = m.deepest
+		surround.position.y = floor_y(deepest)
+		for j in strata.size():
+			strata[j].visible = j*2 < deepest
+		for i in rooms.size():
+			show_room(i,i <= deepest)
 	if selected != active_zone:
-		show_room(active_zone,false)
 		active_zone = selected
-		show_room(active_zone,true)
-		atmosphere.show_area(selected)
+		for load_node in [pile,cargo,lift_load]:
+			load_node.mesh = loads[selected]
+		for actor in [miner,crew,cart,lift]:
+			actor.position.y = floor_y(selected)
+		ore_light.position.y = floor_y(selected)+1.25
+		cycle = 0.0
+		pile.hide()
+		lift_load.hide()
 		if selected == SEALED and not m.seal_seen:
 			var seal := rooms[SEALED].get_node("Model/AnimationPlayer") as AnimationPlayer
 			seal.play("Discover")
@@ -201,7 +243,7 @@ func animate_miner(delta: float) -> void:
 	swing += delta
 	if before < CONTACT and swing >= CONTACT:
 		impact = 1
-		atmosphere.strike()
+		atmosphere.strike(Vector3(2.9,floor_y(active_zone)+0.7,0.3))
 		for id in ["HitChips","HitSparks"]:
 			var burst := rooms[active_zone].find_child(id,true,false) as GPUParticles3D
 			if burst:
@@ -232,7 +274,7 @@ func machinery(delta: float) -> void:
 		pile.visible = cycle > 0 and cycle < 2
 		lift_load.visible = cycle >= 2 and cycle < 3
 		rolling.seek(fposmod((x-CART_START)/CART_METRES,1.0)*rolling.current_animation_length,true)
-		lift.position.y = FLOOR_Y if cycle < 2 else FLOOR_Y*(0.5+0.5*cos((cycle-2)*PI))
+		lift.position.y = floor_y(active_zone) if cycle < 2 else floor_y(active_zone)*(0.5+0.5*cos((cycle-2)*PI))
 		if cycle == 0.0:
 			hoist.play("Idle")
 			rolling.play("Idle")
@@ -259,15 +301,21 @@ func _process(delta: float) -> void:
 	var close_up := target == 2 or foreground
 	var focus_x := 0.0
 	if close_up:
-		center = FLOOR_Y+1.09
+		center = floor_y(active_zone)+1.09
 		focus_x = 1.83
 		width = maxf(3.48,ratio*2.85)
 	elif target == 1:
-		center = FLOOR_Y+1.68
+		center = floor_y(active_zone)+1.68
 		width = maxf(9.96,ratio*4.25)
+	elif target < 0:
+		var bottom := floor_y(deepest)-1.25
+		var top := 4.6
+		center = (top+bottom)*0.5
+		width = maxf(11.0,ratio*(top-bottom))
 	var weight := 1.0 if delta == 0 else 1.0-exp(-7*delta)
 	var prev_x := camera.position.x-camera.basis.z.x*23
 	camera.rotation.y = lerp_angle(camera.rotation.y,0.31 if close_up else 0.06,weight)
+	camera.rotation.x = lerp_angle(camera.rotation.x,-0.04 if target < 0 and not close_up else -0.15,weight)
 	camera.position.x = lerpf(prev_x,focus_x,weight)+camera.basis.z.x*23
 	camera.position.z = camera.basis.z.z*23
 	camera.size = lerpf(camera.size,width,weight)

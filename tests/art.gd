@@ -76,7 +76,7 @@ func run() -> void:
 		w.sync(model)
 		for i in 8:
 			for part in [w.rooms[i],w.deposits[i]]:
-				check(part.visible == (zone==i) and part.can_process() == (zone==i),"room activation %d" % i)
+				check(part.visible and part.can_process() and is_equal_approx(part.position.y,w.floor_y(i)),"room activation %d" % i)
 		for carrier in [w.pile,w.cargo,w.lift_load]:
 			check(carrier.mesh == w.loads[zone],"ore on %s" % carrier.name)
 		if zone > 0:

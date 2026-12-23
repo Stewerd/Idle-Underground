@@ -20,6 +20,9 @@ var pipes: Array[Tile] = []
 var positions: Array[Tile] = []
 const STYLES := ["Pine", "Ember", "Indigo", "Brass"]
 var frame := TextureRect.new()
+var markers: Array[Tile] = []
+var minerals: Array[Tile] = []
+var edge_shade := TextureRect.new()
 var vp := SubViewport.new()
 var coach := preload("res://view/coach.gd").new()
 var zoom: Tile
@@ -119,6 +122,22 @@ func _ready() -> void:
 	frame.add_child(vp)
 	frame.texture = vp.get_texture()
 	vp.add_child(world)
+	frame.clip_contents = true
+	var fade := GradientTexture1D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.offsets = PackedFloat32Array([0,0.09,0.29,0.71,0.91,1])
+	var dark := Color("111726")
+	var clear := Color("11172600")
+	fade.gradient.colors = PackedColorArray([dark,dark,clear,clear,dark,dark])
+	edge_shade.texture = fade
+	edge_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	edge_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(edge_shade)
+	for i in m.CFG.depths.size():
+		var tag := tile("depth","",Callable(),frame)
+		markers.append(tag)
+		minerals.append(tile("mineral","",Callable(),frame))
+	RenderingServer.frame_pre_draw.connect(position_markers)
 	header = tile("wood")
 	brand = tile("brand")
 	balance = tile("money")
@@ -156,7 +175,7 @@ func _ready() -> void:
 	popup.hide()
 	add_child(popup)
 	store.recover(m)
-	world.focus(2)
+	world.focus(-1 if m.deepest > 0 else 2)
 	if not m.coached and session:
 		coach.begin()
 	var income := m.resume(now())
@@ -246,10 +265,41 @@ func layout() -> void:
 	show_tab(tab)
 	layout_lock = false
 
+func position_markers() -> void:
+	if not is_inside_tree() or not world.is_inside_tree():
+		return
+	var overview := world.target < 0 and not world.foreground and m.deepest > 0
+	var span := frame.size.x/world.camera.size
+	edge_shade.visible = world.camera.size > 32.0
+	if edge_shade.visible:
+		edge_shade.size = Vector2(maxf(frame.size.x,span*51),frame.size.y)
+		edge_shade.position.x = (frame.size.x-edge_shade.size.x)/2
+	for i in markers.size():
+		var tag := markers[i]
+		tag.visible = overview and i <= m.deepest
+		var ore := minerals[i]
+		ore.visible = false
+		if not tag.visible:
+			continue
+		var loc := world.camera.unproject_position(Vector3(-5.2,world.floor_y(i)+1.8,0))
+		var p := frame.size*loc/Vector2(vp.size)
+		var width := clampf(p.x-12,48,90 if wide else 66)
+		var height := clampf(span*world.SPACING-6,16,32)
+		tag.compact = not wide
+		tag.size = Vector2(width,height)
+		tag.position = Vector2(maxf(4,p.x-width-3),p.y-height/2).round()
+		tag.info("%d m" % m.CFG.depths[i],"","",i==m.zone)
+		if p.x >= 98 and p.y > 50:
+			ore.visible = true
+			ore.compact = not wide
+			ore.position = Vector2(frame.size.x-p.x+6,p.y-height/2).round()
+			ore.size = Vector2(minf(p.x-10,162),height)
+			ore.info(tr(m.CFG.minerals[i]),"","",i==m.zone)
+
 func toggle_zoom() -> void:
 	if tab == 1 or outfit_menu:
 		show_tab(0)
-	focus_view(-1 if world.target==2 else 2)
+	focus_view(2 if world.target<0 else -1)
 
 func focus_view(i: int) -> void:
 	if world.foreground:
@@ -297,10 +347,23 @@ func gesture(e: InputEvent) -> void:
 			if absf(e.position.y-start_y)>24:
 				step(1 if e.position.y<start_y else -1)
 			elif tab == 0:
-				strike()
+				if world.target < 0 and not world.foreground:
+					var zone := world.floor_at(e.position/frame.size)
+					if zone < 0:
+						focus_view(0)
+					elif zone == m.zone:
+						strike()
+					else:
+						m.travel(zone)
+						persist()
+				else:
+					strike()
 
 func step(direction: int) -> void:
-	if world.target == 0 and direction > 0:
+	if world.target < 0 and m.deepest > 0:
+		m.travel(clampi(m.zone+direction,0,m.deepest))
+		persist()
+	elif world.target == 0 and direction > 0:
 		focus_view(1)
 	elif m.zone == 0 and direction < 0:
 		focus_view(0)
@@ -310,13 +373,14 @@ func step(direction: int) -> void:
 
 func select_zone(index: int) -> void:
 	if m.travel(index):
-		focus_view(1)
+		focus_view(-1 if m.deepest > 0 else 1)
 		show_tab(0)
 		flash(tr(m.CFG.locations[index]),"tap")
 
 func unlock() -> void:
 	if m.excavate():
-		select_zone(m.zone)
+		show_tab(0)
+		focus_view(-1)
 		flash(tr(m.CFG.locations[m.zone]),"discovery")
 	else:
 		flash(tr("Meet the refining goal and permit cost"),"denied")
@@ -481,8 +545,8 @@ func refresh() -> void:
 	var can_dig := d < 7 and done and m.coins >= cfg.permits[d+1]
 	var has_pay := c._next(now()/86400)>0
 	var auto := m.levels[0]>0
-	positions[0].info(tr("Overview") if not wide and world.target==0 else tr("Surface"),"","",world.target==0)
-	positions[1].info(tr("Overview"),"","",world.target<0)
+	positions[0].info(tr("All mines") if not wide and world.target==0 else tr("Surface"),"","",world.target==0)
+	positions[1].info(tr("All mines"),"","",world.target<0)
 	depth_button.info(tr("Shafts") if wide else "%d m" % cfg.depths[z],"","",tab==6 or can_dig)
 	for i in 5:
 		nav[i].active = i==1 and has_pay
@@ -498,7 +562,7 @@ func refresh() -> void:
 	end_lesson.visible = lesson_mode
 	end_lesson.info(tr("Done") if coach.step==6 else tr("Skip"))
 	zoom.visible = not world.foreground
-	zoom.info(tr("Zoom out") if world.target == 2 else tr("Close up"))
+	zoom.info(tr("Close up") if world.target < 0 else tr("All mines"))
 	guide.visible = lesson_mode or notice>0 or (tab==0 and (can_dig or (d==7 and done)))
 	if notice <= 0:
 		var help := tr("Mine stone to fill your first cart")
@@ -608,7 +672,7 @@ func strike() -> void:
 		if pop_tween:
 			pop_tween.kill()
 		popup.text = "+%d" % n
-		var loc := world.camera.unproject_position(Vector3(2.8,world.FLOOR_Y+1.45,0.4))
+		var loc := world.camera.unproject_position(Vector3(2.8,world.floor_y(m.zone)+1.45,0.4))
 		popup.position = frame.position + (frame.size*loc/Vector2(vp.size)).clamp(Vector2(36,85),frame.size-Vector2(36,24))-Vector2(30,10)
 		popup.size = Vector2(60,36)
 		popup.modulate.a = 1.0

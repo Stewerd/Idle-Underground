@@ -145,6 +145,13 @@ func _draw() -> void:
 			plate(r,"172736",0)
 			plate(r.grow(-3),"c28a4e",0)
 			plate(r.grow(-6),"ffefcf",3)
+		"mineral":
+			words(heading,2,cy-1,14 if compact else 17,HONEY if lit else "fff4d8",w-4,false,4)
+		"depth":
+			plate(Rect2(0,0,w-5,h),HONEY if lit else "122538ef",4,1,"ffdd86" if lit else "a98859")
+			if lit:
+				draw_colored_polygon(PackedVector2Array([Vector2(w-6,cy-5),Vector2(w,cy),Vector2(w-6,cy+5)]),Color(HONEY))
+			words(heading,2,cy-1,16 if not compact else 13,INK if lit else CREAM,w-9,true)
 		"zoom":
 			plate(r.grow(-2),"101e2eea",7,1,"e3cba7")
 			words(heading,4,cy,14,HONEY if hot else "ffefc9",w-8,true)

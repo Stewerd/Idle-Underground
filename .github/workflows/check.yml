@@ -15,7 +15,7 @@ jobs:
           "$editor" --version
           "$editor" --headless --import
           set -eo pipefail
-          for suite in run career wallet depths ui art layout detail; do
+          for suite in run career wallet depths ui art layout detail stack; do
             "$editor" --headless --script "tests/$suite.gd" -- --tour 2>&1 | tee /tmp/check.log
             grep -q '^PASS ' /tmp/check.log
             if grep -E 'ERROR:|SCRIPT ERROR' /tmp/check.log; then exit 1; fi

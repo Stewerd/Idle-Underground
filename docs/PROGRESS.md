@@ -20,3 +20,6 @@ All eight local suites passed on Godot 4.8. Verified native 1276×745 mine pixel
 
 ## Price readability
 Coin prices use white on deep green when a purchase is available and red on pale rose otherwise. Status labels stay separate. Updated steel navigation, brass dividers and upgrade comparisons. All eight local suites passed. Layout checks cover exact balance, insufficient funds and spending. Inspected 400×820 and 1280×800 PC captures.
+
+## Vertical mine stack
+All mines opens on unlock and on returning to a multi-shaft save. All nine local tests passed. Checked two, four and eight floors at 400×820 and 1280×800. The PC portrait benchmark with all eight floors visible averaged 164–167 FPS per zone on an RTX 4070 Ti. Physical phone performance remains unverified.

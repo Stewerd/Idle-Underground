@@ -20,7 +20,7 @@ func run() -> void:
 	ui.m.sound = false
 	ui.m.levels[0] = 2
 	ui.m.deepest = 7
-	ui.world.focus(1)
+	ui.world.focus(-1)
 	await create_timer(1.0).timeout
 	print("Window ",root.size," render ",ui.vp.size," logical ",ui.frame.size)
 	if ui.vp.size != Vector2i((ui.frame.size*Vector2(root.size)/ui.size).round()):
