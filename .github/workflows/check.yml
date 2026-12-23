@@ -55,8 +55,17 @@ jobs:
         run: |
           set -euo pipefail
           base=https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable
-          curl -fsSL --retry 3 "${base}_macos.universal.zip" -o /tmp/editor.zip
-          ditto -xk /tmp/editor.zip /tmp/
+          curl -fsSL --retry 3 https://api.github.com/repos/godotengine/godot/releases/tags/4.8-stable > /tmp/release.json
+          jq -r '.assets[].name' /tmp/release.json | grep macos
+          url=$(jq -r '[.assets[].browser_download_url | select(test("stable_macos.*(zip|dmg)$")) | select(contains("mono") | not)][0]' /tmp/release.json)
+          curl -fsSL --retry 3 "$url" -o "/tmp/editor.${url##*.}"
+          if [[ "$url" = *.dmg ]]; then
+            hdiutil attach /tmp/editor.dmg -mountpoint /tmp/engine -nobrowse
+            ditto /tmp/engine/Godot.app /tmp/Godot.app
+            hdiutil detach /tmp/engine
+          else
+            ditto -xk /tmp/editor.zip /tmp/
+          fi
           curl -fsSL --retry 3 "${base}_export_templates.tpz" -o /tmp/templates.zip
           dest="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
           mkdir -p "$dest" "$RUNNER_TEMP/ios"
