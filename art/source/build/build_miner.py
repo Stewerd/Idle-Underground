@@ -1,4 +1,6 @@
-"""Common-tier miner: one skinned mesh, reusable skeleton, rigid pickaxe, five baked loops.
+"""Common-tier miner: one skinned mesh, reusable skeleton, rigid pickaxe, twelve baked clips.
+
+Idle, Mine, Walk, Carry and Celebrate are posed here. The other seven come from crew.py, shared with the higher tiers.
 
 Game space: faces +X, +Z is the character's right (camera side), origin on the floor between the feet.
 """
@@ -448,6 +450,40 @@ for CLIP, N, fn in CLIPS:
     for o, a in ((rig, act), (pick, pact)): push(o, CLIP, a)
     print(f"CLIP {CLIP} {N / FPS:.2f}s pick lowest y {low:.3f}")
 print("REACH shortfall (m):", {k: round(v, 4) for k, v in ERR.items()}); print("WALK speed m/s", round(WALK_SPEED, 3))
+
+# ------------------------------------------------ the seven clips shared with the higher tiers
+import crew as CR
+crew = CR.Crew.poses_only(); crew.joint.update(JOINT); crew.HIP, crew.KNEE, crew.ANK = HIP, KNEE, ANK
+assert set(crew.parent) == set(PARENT) and (crew.GRIP - GRIP).length < 1e-6
+crew.H = Node("Haul"); crew.H.rock((.27, .22, .25), (0, 0, 0), "stone_warm", n=12); haul = build(crew.H); bake_ao([haul], dist=.2)
+for p in crew.H.parts: src.objects.link(p)
+attach(haul, "Hips"); haul.rotation_mode = "QUATERNION"; own = {n: k for n, k, _ in CLIPS}
+for CLIP, N, fn in [c for c in CR.CLIPS if c[0] not in own]:
+    crew.clip, crew.err = CLIP, {}; P = [fn(crew, f / N) for f in range(N)]; crew.physics(P, N, CR.RUN_SPEED if CLIP == "Run" else 0); prev = {}
+    objs = [(rig, bpy.data.actions.new(CLIP)), (pick, bpy.data.actions.new(CLIP + "_Pickaxe")), (haul, bpy.data.actions.new(CLIP + "_Haul"))]
+    for o, a in objs: o.animation_data_create().action = a
+    for f in range(N + 1):
+        p = P[f % N]; T = p.T; Mx = {b: C @ T[b] @ CI @ REST[b] for b in ORDER}
+        for b in ORDER:
+            par = PARENT[b]; rel = REST[par].inverted() @ REST[b] if par else REST[b]
+            basis = rel.inverted() @ (Mx[par].inverted() @ Mx[b] if par else Mx[b]); pb = rig.pose.bones[b]; q = basis.to_quaternion()
+            if b in prev and prev[b].dot(q) < 0: q.negate()
+            prev[b] = q; pb.rotation_quaternion = q; pb.keyframe_insert("rotation_quaternion", frame=f)
+            if not par: pb.location = basis.to_translation(); pb.keyframe_insert("location", frame=f)
+        hw, hs = p.haul or (Matrix.Translation(T["Chest"] @ LOAD), .001)
+        for o, L, k in ((pick, C @ T["Hand.R"].inverted() @ (p.tool or T["Hand.R"]) @ CI, 1), (haul, C @ T["Hips"].inverted() @ hw @ CI, hs)):
+            q = L.to_quaternion()
+            if o.name in prev and prev[o.name].dot(q) < 0: q.negate()
+            prev[o.name] = q; o.location = L.to_translation(); o.rotation_quaternion = q
+            for path in ("location", "rotation_quaternion"): o.keyframe_insert(path, frame=f)
+            if o is haul: o.scale = (k,) * 3; o.keyframe_insert("scale", frame=f)
+    for o, a in objs: push(o, CLIP, a)
+    print(f"CLIP {CLIP} {N / FPS:.2f}s", {k[1]: round(v, 3) for k, v in crew.err.items() if v > .02})
+haul.location = c3 @ LOAD; haul.rotation_quaternion = (1, 0, 0, 0); haul.scale = (.001,) * 3
+for name, N in own.items():           # keeps the lump hidden if Load or Unload is interrupted
+    haul.animation_data.action = a = bpy.data.actions.new(name + "_Haul")
+    for f in (0, N): haul.keyframe_insert("scale", frame=f)
+    push(haul, name, a)
 for pb in rig.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
 pick.location = (0, 0, 0); pick.rotation_quaternion = (1, 0, 0, 0)
 
@@ -460,3 +496,4 @@ bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True
     export_vertex_color="ACTIVE", export_image_format="NONE", export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True,
     export_optimize_animation_size=True, export_optimize_animation_keep_anim_armature=True, export_optimize_animation_keep_anim_object=True, export_skins=True, export_def_bones=False, export_rest_position_armature=True)
 patch(path)
+CR.crewglb.rest_pickaxe(path)

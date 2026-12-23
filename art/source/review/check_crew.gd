@@ -1,4 +1,4 @@
-# Contract checks for every miner_<tier>.glb against miner.glb. godot --headless --path . --script art/source/review/check_crew.gd
+# Contract checks for miner.glb and every miner_<tier>.glb. godot --headless --path . --script art/source/review/check_crew.gd
 extends SceneTree
 const CLIPS := ["Idle", "Mine", "Walk", "Run", "Carry", "Drill", "Load", "Unload", "Operate", "Celebrate", "Discover", "Rest"]
 const SPEED := {"Walk": .737, "Carry": .737, "Run": 1.930}
@@ -12,9 +12,9 @@ func _initialize() -> void: _run.call_deferred()
 func _run() -> void:
 	var base: Node3D = (load("res://art/runtime/miner.glb") as PackedScene).instantiate(); root.add_child(base)
 	var core: Skeleton3D = base.find_children("*", "Skeleton3D", true, false)[0]
-	var tip0 := contact(base)
-	for tier in ["uncommon", "rare", "epic", "legendary", "mythic"]:
-		var m: Node3D = (load("res://art/runtime/miner_%s.glb" % tier) as PackedScene).instantiate(); root.add_child(m)
+	var tip0 := Vector3(.918, .646, .190)      # kit 1 contact point, 0.60 s into Mine
+	for tier in ["common", "uncommon", "rare", "epic", "legendary", "mythic"]:
+		var m: Node3D = (load("res://art/runtime/miner%s.glb" % ("" if tier == "common" else "_" + tier)) as PackedScene).instantiate(); root.add_child(m)
 		var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]; var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false)
 		for i in core.get_bone_count(): check(sk.find_bone(core.get_bone_name(i)) >= 0, "%s bone %s" % [tier, core.get_bone_name(i)])
 		for n in ["Pickaxe", "Lamp", "Load"]: check(m.find_child(n, true, false) != null, "%s node %s" % [tier, n])
@@ -23,7 +23,7 @@ func _run() -> void:
 			for i in mesh.mesh.get_surface_count():
 				tris += mesh.mesh.surface_get_array_index_len(i) / 3; surfaces += 1; var mat: BaseMaterial3D = mesh.get_active_material(i)
 				check(mat != null and mat.albedo_texture != null and mat.vertex_color_use_as_albedo, "%s material %d" % [tier, i])
-		check(tris <= 5100, "%s triangles %d" % [tier, tris])
+		check(tris <= (4017 if tier == "common" else 4000), "%s triangles %d" % [tier, tris])
 		for c in CLIPS:
 			check(ap.has_animation(c), "%s clip %s" % [tier, c]); if not ap.has_animation(c): continue
 			var a := ap.get_animation(c); check((a.loop_mode == Animation.LOOP_NONE) == (c == "Discover"), "%s loop %s" % [tier, c])

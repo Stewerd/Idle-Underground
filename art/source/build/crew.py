@@ -5,7 +5,7 @@ Game space: faces +X, +Z is the character's right (camera side), origin on the f
 Bone names, clip names, the 0.60 s Mine contact and the 0.737 m/s walk match miner.glb, so gameplay can swap models.
 The `Pickaxe` node keeps miner.glb's local frame (GRIP0, haft +X, strike ARM_D): any tool made for one miner fits all.
 """
-import kit
+import kit, crewglb
 from props import *
 
 FRONT, UP, SIDE = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -18,6 +18,7 @@ HL0, HL1, SPIKE = -.235, .43, .285                               # haft butt, he
 TIP0 = GRIP0 + FRONT * (HL1 - .010 - .30 * SPIKE ** 2) + STRIKE * SPIKE
 D = 2.0                                                          # doubled texel density on characters
 CI = C.inverted()
+BUDGET = 4000                                                    # triangles per exported miner, pick and ore lump included
 
 
 def kp(x, s, w=0): return GRIP0 + FRONT * x + STRIKE * s + THICK * w     # tool space: along haft, toward strike, thickness
@@ -50,7 +51,14 @@ class Crew:
         glow: (hex, strength) adds an emissive `Crystal` material. style: motion personality. pack: extra depth on the back."""
         MATERIALS.pop("Crystal", None)
         if glow: MATERIALS["Crystal"] = dict(tex="kit", metallicFactor=0.0, roughnessFactor=.55, emissive=list(hexc(glow[0])), strength=glow[1])
-        reset(seed); Node.all.clear(); Marker.all.clear()
+        reset(seed); Node.all.clear(); Marker.all.clear(); s.skeleton(tier, hip, torso, shz, hz, arm, extra, style, pack)
+
+    @classmethod
+    def poses_only(cls, tier="common", **k):
+        """Skeleton and clips without touching the scene. build_miner.py uses it to pose the first miner."""
+        s = object.__new__(cls); s.skeleton(tier, **k); return s
+
+    def skeleton(s, tier, hip=.50, torso=.50, shz=.235, hz=.118, arm=1.0, extra=(), style=None, pack=.0):
         s.tier, s.hip, s.neck, s.pack = tier, hip, hip + torso, pack
         s.style = dict(bob=1., sway=1., lean=0., swing=1., heavy=0., stance=0.); s.style.update(style or {})
         s.UA, s.LA = .235 * arm, .225 * arm
@@ -308,7 +316,7 @@ class Crew:
         for name, bone, at in (("Lamp", s.lamp_bone, s.lamp), ("Load", "Chest", s.load)):
             e = bpy.data.objects.new(name, None); e.empty_display_size = .05; sc.collection.objects.link(e); attach(e, bone); e.location = c3 @ Vector(at)
         for pb in rig.pose.bones: pb.rotation_mode = "QUATERNION"
-        pick.rotation_mode = haul.rotation_mode = "QUATERNION"; ORDER = [b[0] for b in s.bones]; tris = sum(len(o.data.polygons) for o in (body, pick)); print(f"TRIS {tris} (budget 4000 to 5000)")
+        pick.rotation_mode = haul.rotation_mode = "QUATERNION"; ORDER = [b[0] for b in s.bones]; tris = sum(len(o.data.polygons) for o in (body, pick)); print(f"TRIS {tris} modelled; the export is brought down to {BUDGET}")
         # rest-space verts for the floor check
         vs = np.array([(*(CI @ v.co), 1) for v in body.data.vertices]); idx = {b: k for k, b in enumerate(ORDER)}; WM = np.zeros((len(vs), len(ORDER))); k = 0
         for part in s.W:
@@ -316,8 +324,10 @@ class Crew:
                 for b, v in w.items(): WM[k, idx[b]] = v
                 k += 1
         pv = np.array([(*(CI @ v.co), 1) for v in pick.data.vertices]); hx = vs[WM[:, idx["Head"]] > .5]; print(f"SIZE height {vs[:, 1].max():.3f} width {np.ptp(vs[:, 2]):.3f} depth {np.ptp(vs[:, 0]):.3f}")
+        samples = []
         for name, N, fn in CLIPS:
             s.clip = name; s.err = {}; fn = s.custom.get(name, fn); P = [fn(s, f / N) for f in range(N)]; s.physics(P, N, RUN_SPEED if name == "Run" else (WALK_SPEED if name in ("Walk", "Carry") else 0))
+            samples += [P[int(k * N / 5)].T for k in range(5)]
             objs = [(rig, bpy.data.actions.new(name)), (pick, bpy.data.actions.new(name + "_Pickaxe")), (haul, bpy.data.actions.new(name + "_Haul"))]
             for o, a in objs: o.animation_data_create().action = a
             prev = {}; low = plow = 9; tip = None
@@ -351,7 +361,10 @@ class Crew:
         bpy.ops.object.select_all(action="SELECT"); path = f"{RUNTIME}/miner_{s.tier}.glb"
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=False, export_yup=True, export_normals=True, export_tangents=True, export_vertex_color="ACTIVE", export_image_format="NONE", export_animations=True,
             export_animation_mode="NLA_TRACKS", export_force_sampling=True, export_optimize_animation_size=True, export_optimize_animation_keep_anim_armature=True, export_optimize_animation_keep_anim_object=True, export_skins=True, export_def_bones=False, export_rest_position_armature=True)
-        patch(path)
+        patch(path); crewglb.rest_pickaxe(path, s.GRIP - GRIP0)
+        def posed(X, names, W):
+            H = np.c_[X, np.ones(len(X))]; return [np.einsum("vb,bij,vj->vi", W, np.array([np.array(T[b])[:3] for b in names]), H) for T in samples]
+        crewglb.cull(path, posed); crewglb.lighten(path, BUDGET)
 
     def physics(s, P, N, speed):
         """Damped springs for the extra bones, run until the loop repeats. Forward travel becomes headwind."""

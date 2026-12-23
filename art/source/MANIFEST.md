@@ -6,7 +6,7 @@ Kit 1: surface headquarters and first shaft. Units are metres. Bounds are rest p
 | Surface headquarters | build/build_hq.py, blend/hq.blend | hq.glb | 10.0 × 4.1 × 3.1 | 19,379 | Refine 4.0 s | Timber, Iron, Ore, Lamp, Rock, Paint | Review |
 | Abandoned Tunnel shaft | build/build_shaft.py, build/cavern.py, blend/shaft.blend | shaft.glb | 10.0 × 4.07 × 3.0, cavern node `Vista` reaches back to z −5 | 19,221 / 7 | none | Timber, Iron, Rock, Ore, Lamp, Paint | Review |
 | Stone deposit, depth index 0 | build/build_shaft.py (`deposit` argument), blend/deposit0.blend | deposit0.glb | about 1.8 × 1.7 × 1.6 at x 3.6 | 1,112 / 2 | none | Rock, Ore | Review |
-| First miner (Common) | build/build_miner.py, blend/miner.blend | miner.glb | 1.59 tall | 3,997 / 5 with pickaxe | Idle 4.0, Mine 1.4, Walk 0.8, Carry 0.8, Celebrate 1.2 s | Timber, Iron, Lamp | Review |
+| First miner (Common) | build/build_miner.py, blend/miner.blend | miner.glb | 1.59 tall | 4,017 / 6 with pickaxe and `Haul` | Idle 4.0, Mine 1.4, Walk 0.8, Carry 0.8, Celebrate 1.2 s, plus the seven shared clips listed under Miners | Timber, Iron, Lamp | Review |
 | Rusty pickaxe | build/build_miner.py | miner.glb, node `Pickaxe` on `Hand.R` | in miner | in miner | none | Timber, Iron | Review |
 | Mining cart | build/build_cart.py, blend/cart.blend | cart.glb | 1.26 × 1.01 × 0.91 | 3,920 / 8 | Idle 2.0, Roll 1.0 s | shared set | Review |
 | Elevator cage | build/build_lift.py, blend/lift.blend | lift.glb | 1.48 × 1.48 × 1.39 | 3,678 / 9 | Idle 3.0, Travel 2.0 s | shared set | Review |
@@ -89,14 +89,14 @@ Rebuild: run the build script, Godot import, `import_machines.py`, import again.
 ## Miners, Uncommon to Mythic
 Built by `build/build_miner_<tier>.py` on `build/crew.py` (parametric skeleton, body builders, shared clips, cloth and hair physics, export). Source `blend/miner_<tier>.blend`, export `miner_<tier>.glb`. Status Review: checked in Godot through the gameplay camera on software Vulkan, not on a phone or wired to gameplay.
 
-| Tier | Character | Height | Triangles with pickaxe | Surfaces | Materials | Own clips |
+| Tier | Character | Height | Triangles, all parts | Surfaces | Materials | Own clips |
 |---|---|---|---|---|---|---|
-| uncommon | Trail Scout | 1.49 m | 3,992 | 6 | Timber, Iron, Lamp | Idle, Celebrate, Rest |
-| rare | Blaster | 1.59 m | 3,984 | 6 | Timber, Iron, Lamp | Idle, Celebrate, Rest |
-| epic | Steam Engineer | 1.71 m | 4,994 | 7 | Timber, Iron, Lamp, Crystal | Idle, Celebrate, Discover, Rest |
-| legendary | Old Foreman | 1.75 m | 4,992 | 6 | Timber, Iron, Lamp | Idle, Unload, Celebrate, Rest |
-| mythic | Crystal Warden | 1.76 m | 4,994 | 7 | Timber, Iron, Crystal | Idle, Celebrate, Rest |
+| uncommon | Trail Scout | 1.49 m | 3,789 | 6 | Timber, Iron, Lamp | Idle, Celebrate, Rest |
+| rare | Blaster | 1.59 m | 3,758 | 6 | Timber, Iron, Lamp | Idle, Celebrate, Rest |
+| epic | Steam Engineer | 1.71 m | 4,000 | 7 | Timber, Iron, Lamp, Crystal | Idle, Celebrate, Discover, Rest |
+| legendary | Old Foreman | 1.75 m | 4,000 | 6 | Timber, Iron, Lamp | Idle, Unload, Celebrate, Rest |
+| mythic | Crystal Warden | 1.76 m | 4,000 | 7 | Timber, Iron, Crystal | Idle, Celebrate, Rest |
 
-Surfaces include `Haul`, the Rock lump used by Load and Unload, which adds 20 triangles. Clips (seconds): Idle 4, Mine 1.4, Walk 0.8, Run 0.6, Carry 0.8, Drill 2, Load 2.4, Unload 2.6, Operate 2, Celebrate 1.2, Discover 3 (once), Rest 5.
+Both columns include `Haul`, the 20-triangle Rock lump used by Load and Unload. `build/crewglb.py` finishes each export: it drops triangles that no pose ever shows, then merges the least noticeable edges down to 4,000. The .blend files keep full detail. Clips (seconds): Idle 4, Mine 1.4, Walk 0.8, Run 0.6, Carry 0.8, Drill 2, Load 2.4, Unload 2.6, Operate 2, Celebrate 1.2, Discover 3 (once), Rest 5.
 
 Rebuild: run the build script, Godot import, `import_crew.py`, import again; `review/crew.sh` does the imports and renders a sheet. `review/check_crew.gd` checks nodes, bones, clips, loops, foot slide and the contact point.
